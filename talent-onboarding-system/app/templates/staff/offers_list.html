@@ -26,7 +26,10 @@
     </tbody>
   </table></div>
   {% else %}
-  <div class="empty"><i data-lucide="file-signature"></i><div>No offers yet. Create one from a candidate's profile.</div></div>
+  <div class="empty"><i data-lucide="file-signature"></i>
+    {% if status %}<div>No {{ status }} offers.</div><a class="btn btn-sm mt" href="/offers">Show all offers</a>
+    {% else %}<div><b>No offers yet</b></div><div class="small">When a candidate has finished interviews, open their profile and choose “Make an offer”.</div>
+    <a class="btn btn-sm mt" href="/applications?stage=interview">Candidates in interview</a>{% endif %}</div>
   {% endif %}
 </div>
 {% endblock %}

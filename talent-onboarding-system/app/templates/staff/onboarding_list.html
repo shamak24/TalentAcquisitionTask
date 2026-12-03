@@ -30,7 +30,8 @@
     </tbody>
   </table></div>
   {% else %}
-  <div class="empty"><i data-lucide="clipboard-list"></i><div>No onboarding yet. It starts automatically when a candidate accepts an offer.</div></div>
+  <div class="empty"><i data-lucide="clipboard-list"></i><div><b>No one is onboarding{{ ' with this status' if status }}</b></div><div class="small">Onboarding starts automatically when a candidate accepts an offer. Their checklist and new-hire portal are created for you.</div>
+    {% if not status %}<a class="btn btn-sm mt" href="/offers?status=sent">Offers awaiting reply</a>{% else %}<a class="btn btn-sm mt" href="/onboarding">Show all</a>{% endif %}</div>
   {% endif %}
 </div>
 {% endblock %}

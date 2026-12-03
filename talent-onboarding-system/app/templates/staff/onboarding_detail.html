@@ -33,9 +33,9 @@
                 </form>
               {% elif t.status.value == 'submitted' %}
                 <form method="post" action="/onboarding/tasks/{{ t.id }}/review" class="row wrap onb-review">
-                  <input type="text" name="comment" placeholder="Comment (required to reject)" style="width:220px;min-height:30px;padding:5px 10px">
+                  <input type="text" name="comment" placeholder="What needs fixing? (needed to send back)" style="width:220px;min-height:30px;padding:5px 10px">
                   <button class="btn btn-sm btn-success" name="decision" value="approve"><i data-lucide="check"></i>Approve</button>
-                  <button class="btn btn-sm btn-danger" name="decision" value="reject">Reject</button>
+                  <button class="btn btn-sm btn-danger" name="decision" value="reject" data-needs="comment">Send back</button>
                 </form>
               {% endif %}
             </div>

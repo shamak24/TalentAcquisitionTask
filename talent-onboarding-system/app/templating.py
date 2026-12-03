@@ -132,8 +132,13 @@ templates.env.globals.update(
 
 
 # ---------------------------------------------------------------- helpers
-def flash(request: Request, message: str, category: str = "success") -> None:
-    request.session.setdefault("_flashes", []).append({"msg": message, "cat": category})
+def flash(request: Request, message: str, category: str = "success",
+          link: tuple[str, str] | None = None) -> None:
+    """Queue a one-time message. ``link`` is an optional (label, url) next-step shortcut."""
+    item = {"msg": message, "cat": category}
+    if link:
+        item["link_label"], item["link_url"] = link
+    request.session.setdefault("_flashes", []).append(item)
 
 
 def pop_flashes(request: Request) -> list[dict]:

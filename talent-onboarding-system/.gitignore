@@ -1,8 +1,31 @@
-__pycache__/
-*.pyc
+# Secrets
 .env
+.env.*
+!.env.example
+
+# Uploaded resumes, documents and generated offer letters (personal data)
+uploads/
+
+# Python
+__pycache__/
+*.py[cod]
 .venv/
 venv/
-uploads/
-*.db
 .pytest_cache/
+*.db
+
+# Local backups
+_ui_backup_*/
+_ux_backup_*/
+*.bak
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test / tool output
+.coverage
+htmlcov/
+*.log

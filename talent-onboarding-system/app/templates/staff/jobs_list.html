@@ -34,7 +34,13 @@
     </tbody>
   </table></div>
   {% else %}
-  <div class="empty"><i data-lucide="briefcase"></i><div>No jobs found.</div></div>
+  {% if status or q %}
+  <div class="empty"><i data-lucide="briefcase"></i><div>No jobs match these filters.</div><a class="btn btn-sm mt" href="/jobs">Show all jobs</a></div>
+  {% else %}
+  <div class="empty"><i data-lucide="briefcase"></i><div><b>No job postings yet</b></div>
+    <div class="small">Create your first job. Once it's published, candidates can apply from your careers site.</div>
+    {% if user.role.value in ('admin','recruiter') %}<a class="btn btn-primary btn-sm mt" href="/jobs/new"><i data-lucide="plus"></i>Create a job</a>{% endif %}</div>
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}

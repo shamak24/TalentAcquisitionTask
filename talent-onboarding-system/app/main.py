@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.config import BASE_DIR, settings
+from app.config import BASE_DIR, check_production_settings, settings
 from app.database import SessionLocal, init_db
 from app.routers import (
     api,
@@ -33,6 +33,11 @@ from app.templating import render
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("talentflow")
+
+if settings.is_production:
+    _problems = check_production_settings(settings)
+    if _problems:
+        raise RuntimeError("Refusing to start in production mode:\n  - " + "\n  - ".join(_problems))
 
 
 def run_automations() -> dict:
@@ -72,10 +77,15 @@ app = FastAPI(
     description="Talent Acquisition & Onboarding: ATS, interview scheduling, digital offers, paperless onboarding.",
     version="1.0.0",
     lifespan=lifespan,
+    # Interactive API docs are handy in development; hidden in production.
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 app.add_middleware(
     SessionMiddleware, secret_key=settings.SECRET_KEY, session_cookie="talentflow_session",
     same_site="lax", max_age=60 * 60 * 12,
+    https_only=settings.uses_https,  # session cookie only sent over HTTPS when the site is served on https
 )
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 

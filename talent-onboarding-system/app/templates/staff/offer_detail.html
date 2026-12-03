@@ -6,15 +6,24 @@
   <a class="btn" href="/offers/{{ offer.id }}/pdf" target="_blank"><i data-lucide="download"></i>PDF</a>
   {% if offer.status.value == 'draft' %}
     <a class="btn" href="/offers/{{ offer.id }}/edit"><i data-lucide="pencil"></i>Edit</a>
-    <form method="post" action="/offers/{{ offer.id }}/send" class="inline-form" data-confirm="Send this offer to {{ cand.email }}?">
+    <form method="post" action="/offers/{{ offer.id }}/send" class="inline-form" data-confirm="Send this offer to {{ cand.email }}?" data-confirm-ok="Send offer">
       <button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Send to candidate</button></form>
   {% endif %}
   {% if offer.status.value in ('draft', 'sent') %}
-    <form method="post" action="/offers/{{ offer.id }}/withdraw" class="inline-form" data-confirm="Withdraw this offer?">
+    <form method="post" action="/offers/{{ offer.id }}/withdraw" class="inline-form" data-confirm="Withdraw this offer? The candidate will no longer be able to accept it." data-confirm-ok="Withdraw" data-confirm-danger>
       <button class="btn btn-danger" type="submit">Withdraw</button></form>
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if offer.status.value == 'draft' %}
+<div class="alert alert-info mb"><i data-lucide="info"></i><div class="grow"><b>Draft, not sent yet.</b> Check the letter, then send it. The candidate gets the PDF and a link to accept online.</div>
+  <form method="post" action="/offers/{{ offer.id }}/send" class="inline-form" data-confirm="Send this offer to {{ cand.email }}?" data-confirm-ok="Send offer"><button class="btn btn-primary btn-sm" type="submit"><i data-lucide="send"></i>Send now</button></form></div>
+{% elif offer.status.value == 'sent' %}
+<div class="alert alert-info mb"><i data-lucide="clock"></i><div>Waiting for {{ cand.full_name.split()[0] }} to respond{% if offer.viewed_at %} (opened {{ offer.viewed_at|ago }}){% else %} (not opened yet){% endif %}. The offer expires on {{ offer.expiry_date|date }}.</div></div>
+{% elif offer.status.value == 'accepted' %}
+<div class="alert alert-success mb"><i data-lucide="party-popper"></i><div class="grow"><b>Accepted.</b> {{ cand.full_name }} is hired and onboarding has started.</div>
+  {% if app.onboarding %}<a class="btn btn-success btn-sm" href="/onboarding/{{ app.onboarding.id }}">Open onboarding</a>{% endif %}</div>
+{% endif %}
 <div class="grid g-main">
   <div class="card" style="overflow:hidden">
     <iframe src="/offers/{{ offer.id }}/pdf#toolbar=0&view=FitH" class="pdf-frame" title="Offer letter preview"></iframe>

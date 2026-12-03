@@ -120,7 +120,7 @@ async def create_offer(app_id: int, request: Request, user: User = Depends(requi
     offer = Offer(application_id=app.id, created_by_id=user.id, **data)
     db.add(offer)
     db.commit()
-    flash(request, "Offer draft created. Review the letter and send it when ready.")
+    flash(request, "Offer draft saved. Check the letter preview below, then press “Send to candidate”.")
     return redirect(f"/offers/{offer.id}")
 
 
@@ -176,7 +176,9 @@ def send(offer_id: int, request: Request, user: User = Depends(require_recruiter
     try:
         send_offer(db, offer, user)
         db.commit()
-        flash(request, f"Offer sent to {offer.application.candidate.email} with the PDF attached.")
+        flash(request, f"Offer sent to {offer.application.candidate.email} with the PDF attached. "
+              "You'll be emailed when they respond.",
+              link=("Back to candidate", f"/applications/{offer.application_id}"))
     except OfferError as exc:
         db.rollback()
         flash(request, str(exc), "error")

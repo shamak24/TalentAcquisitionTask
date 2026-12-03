@@ -93,7 +93,10 @@ async def create_job(request: Request, user: User = Depends(require_recruiter), 
     _apply_form(job, form)
     db.add(job)
     db.commit()
-    flash(request, f"Job “{job.title}” created.")
+    if job.status == JobStatus.open:
+        flash(request, f"“{job.title}” is live on your careers site.", link=("View it", f"/careers/{job.id}"))
+    else:
+        flash(request, f"“{job.title}” saved as a draft. Publish it when you're ready.")
     return redirect(f"/jobs/{job.id}")
 
 
@@ -144,6 +147,9 @@ def set_status(job_id: int, request: Request, status: str = Form(...),
         raise HTTPException(404, "Job not found")
     job.status = JobStatus(status)
     db.commit()
-    flash(request, f"Job is now {job.status.value}.")
+    if job.status == JobStatus.open:
+        flash(request, "Job published. It now appears on the careers site.", link=("View it", f"/careers/{job.id}"))
+    else:
+        flash(request, f"Job is now {job.status.value}. It no longer appears on the careers site.")
     return redirect(f"/jobs/{job.id}")
 

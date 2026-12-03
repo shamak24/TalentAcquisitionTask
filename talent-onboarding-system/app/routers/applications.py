@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from datetime import datetime
+
 from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import (
+    ACTIVE_STAGES,
     Application,
     Candidate,
     InterviewMode,
+    InterviewStatus,
     Job,
     Note,
     Role,
@@ -62,6 +66,41 @@ def list_applications(
     })
 
 
+@router.post("/bulk-stage")
+async def bulk_stage(request: Request, user: User = Depends(require_recruiter),
+                     db: Session = Depends(get_db)):
+    """Move several applications at once (from the Candidates list)."""
+    form = await request.form()
+    back = form.get("back") or "/applications"
+    if not back.startswith("/applications"):
+        back = "/applications"
+    ids = [int(i) for i in form.getlist("ids") if str(i).isdigit()]
+    try:
+        target = Stage(form.get("to_stage") or "")
+    except ValueError:
+        flash(request, "Choose a stage to move the selected candidates to.", "error")
+        return redirect(back)
+    if target in (Stage.offer, Stage.hired):
+        flash(request, "Offers are created one candidate at a time.", "error")
+        return redirect(back)
+    if not ids:
+        flash(request, "Select at least one candidate first.", "error")
+        return redirect(back)
+    moved, skipped = 0, 0
+    for app in db.scalars(select(Application).where(Application.id.in_(ids))).all():
+        try:
+            move_stage(db, app, target, user, note="Bulk update", notify=bool(form.get("notify")))
+            moved += 1
+        except TransitionError:
+            skipped += 1
+    db.commit()
+    msg = f"Moved {moved} candidate{'s' if moved != 1 else ''} to {target.value.title()}."
+    if skipped:
+        msg += f" {skipped} skipped because they can’t move to that stage from where they are."
+    flash(request, msg, "success" if moved else "error")
+    return redirect(back)
+
+
 @router.get("/{app_id}")
 def application_detail(app_id: int, request: Request, user: User = Depends(current_user),
                        db: Session = Depends(get_db)):
@@ -71,7 +110,24 @@ def application_detail(app_id: int, request: Request, user: User = Depends(curre
         .order_by(User.full_name)
     ).all()
     slots = open_slots(db, limit=60)
+    now = datetime.now()
+    upcoming_iv = next((iv for iv in sorted(app.interviews, key=lambda i: i.start_at)
+                        if iv.status == InterviewStatus.scheduled and iv.start_at >= now), None)
+    feedback_due = [iv for iv in app.interviews
+                    if iv.status == InterviewStatus.scheduled and iv.end_at < now]
+    done_ivs = [iv for iv in app.interviews if iv.status == InterviewStatus.completed]
+    latest_offer = max(app.offers, key=lambda o: o.created_at) if app.offers else None
+    # "Next candidate" shortcut: the next application waiting in the same stage, so a
+    # recruiter can work through a stage queue without going back to the list.
+    next_in_stage = None
+    if app.stage in ACTIVE_STAGES:
+        same = select(Application).where(Application.stage == app.stage, Application.id != app.id)
+        next_in_stage = db.scalars(same.where(Application.created_at <= app.created_at)
+                                   .order_by(Application.created_at.desc()).limit(1)).first() \
+            or db.scalars(same.order_by(Application.created_at.desc()).limit(1)).first()
     return render(request, "staff/application_detail.html", {
+        "upcoming_iv": upcoming_iv, "feedback_due": feedback_due, "done_ivs": done_ivs,
+        "latest_offer": latest_offer, "next_in_stage": next_in_stage,
         "app": app, "cand": app.candidate, "job": app.job,
         "next_stages": sorted(ALLOWED_TRANSITIONS[app.stage], key=lambda s: list(Stage).index(s)),
         "interviewers": interviewers, "slots": slots, "modes": list(InterviewMode),
@@ -92,8 +148,14 @@ def change_stage(app_id: int, request: Request, to_stage: str = Form(...), note:
                                   "they move to Hired automatically when they accept.")
         move_stage(db, app, target, user, note=note.strip() or None, notify=bool(notify))
         db.commit()
-        flash(request, f"Moved to {target.value.title()}."
-              + (" Candidate notified by email." if notify and target in (Stage.screening, Stage.rejected) else ""))
+        msg = f"{app.candidate.full_name} moved to {target.value.title()}." + (
+            " Candidate notified by email." if notify and target in (Stage.screening, Stage.rejected) else "")
+        link = None
+        if target == Stage.screening:
+            link = ("Schedule an interview", f"/applications/{app.id}#schedule")
+        elif target in (Stage.rejected, Stage.withdrawn):
+            link = ("Undo", f"/applications/{app.id}#stage")
+        flash(request, msg, link=link)
     except (TransitionError, ValueError) as exc:
         db.rollback()
         flash(request, str(exc), "error")

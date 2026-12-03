@@ -32,19 +32,29 @@
     <div class="card">
       <div class="card-h"><h2>Publishing</h2></div>
       <div class="card-b">
+        {% if job %}
         <div class="field"><label>Status</label>
           <select name="status">{% for s in statuses %}<option value="{{ s.value }}" {{ 'selected' if v('status', 'draft') == s.value }}>{{ s.value|title }}</option>{% endfor %}</select>
           <div class="help">Only <b>Open</b> jobs appear on the careers site.</div></div>
+        {% endif %}
         <div class="field"><label>Openings</label><input type="number" min="1" name="openings" value="{{ v('openings', 1) }}"></div>
         <div class="field"><label>Hiring manager</label>
           <select name="hiring_manager_id"><option value="">—</option>
             {% for m in managers %}<option value="{{ m.id }}" {{ 'selected' if v('hiring_manager_id')|string == m.id|string }}>{{ m.full_name }}</option>{% endfor %}
           </select><div class="help">Gets an email for every new applicant.</div></div>
       </div>
+      {% if job %}
       <div class="card-f row" style="justify-content:flex-end">
-        <a class="btn" href="{{ '/jobs/%d'|format(job.id) if job else '/jobs' }}">Cancel</a>
-        <button class="btn btn-primary" type="submit"><i data-lucide="save"></i>{{ 'Save changes' if job else 'Create job' }}</button>
+        <a class="btn" href="/jobs/{{ job.id }}">Cancel</a>
+        <button class="btn btn-primary" type="submit"><i data-lucide="save"></i>Save changes</button>
       </div>
+      {% else %}
+      <div class="card-f stack-s">
+        <button class="btn btn-primary btn-block" type="submit" name="status" value="open"><i data-lucide="globe"></i>Publish to careers site</button>
+        <button class="btn btn-block" type="submit" name="status" value="draft"><i data-lucide="save"></i>Save as draft</button>
+        <a class="btn btn-ghost btn-block" href="/jobs">Cancel</a>
+      </div>
+      {% endif %}
     </div>
   </div>
 </form>

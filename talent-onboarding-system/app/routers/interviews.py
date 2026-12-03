@@ -157,7 +157,8 @@ async def schedule(app_id: int, request: Request, user: User = Depends(require_r
     try:
         if method == "link":
             create_scheduling_request(db, app, interviewer_ids, round_name, mode)
-            msg = "Self-scheduling link emailed to the candidate."
+            msg = "Self-scheduling link emailed. You'll get an email when the candidate picks a slot."
+            link = None
         else:
             if method == "manual":
                 slot = db.get(AvailabilitySlot, int(form.get("slot_id") or 0))
@@ -173,8 +174,9 @@ async def schedule(app_id: int, request: Request, user: User = Depends(require_r
                            location=(form.get("location") or "").strip() or None, actor=user)
             msg = (f"Interview booked with {iv.interviewer.full_name} on "
                    f"{iv.start_at:%a %d %b, %I:%M %p}. Calendar invites sent.")
+            link = ("Open interview", f"/interviews/{iv.id}")
         db.commit()
-        flash(request, msg)
+        flash(request, msg, link=link)
     except SchedulingError as exc:
         db.rollback()
         flash(request, str(exc), "error")
@@ -206,7 +208,11 @@ def submit_feedback(
     iv.feedback_text = feedback_text.strip()
     iv.status = InterviewStatus(status) if status in ("completed", "no_show") else InterviewStatus.completed
     db.commit()
-    flash(request, "Feedback submitted. Thank you!")
+    if user.role in (Role.admin, Role.recruiter):
+        flash(request, "Feedback saved.", link=(f"Decide on {iv.application.candidate.full_name.split()[0]}",
+                                                f"/applications/{iv.application_id}#stage"))
+    else:
+        flash(request, "Feedback submitted. Thank you!", link=("Back to dashboard", "/dashboard"))
     return redirect(f"/interviews/{iv.id}")
 
 

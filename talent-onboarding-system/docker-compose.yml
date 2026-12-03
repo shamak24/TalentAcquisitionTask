@@ -1,27 +1,33 @@
-# Optional: run MySQL + the app with one command:  docker compose up --build
+# Production-style stack: MySQL + the app.   docker compose up -d --build
+# Reads settings from .env in this folder (copy .env.example to .env and fill it in first).
+# After the first start, create your admin:
+#   docker compose exec app python -m scripts.create_admin --email you@company.com --name "Your Name"
 services:
   db:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: talentflow
       MYSQL_USER: talent
-      MYSQL_PASSWORD: talent
-    ports: ["3306:3306"]
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    # No "ports:" on purpose: the database is only reachable by the app inside Docker's network.
     volumes: [mysql_data:/var/lib/mysql]
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-utalent", "-ptalent"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -utalent -p$$MYSQL_PASSWORD"]
       interval: 5s
       retries: 20
   app:
     build: .
+    restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
+    env_file: .env
     environment:
-      DATABASE_URL: mysql+pymysql://talent:talent@db:3306/talentflow
-      BASE_URL: http://localhost:8000
-      SECRET_KEY: change-me
-    ports: ["8000:8000"]
+      APP_ENV: production
+      DATABASE_URL: mysql+pymysql://talent:${DB_PASSWORD}@db:3306/talentflow
+    # Put a TLS-terminating reverse proxy (Caddy, Nginx, or your host's load balancer) in front of this port.
+    ports: ["127.0.0.1:8000:8000"]
     volumes: [uploads:/app/uploads]
 volumes:
   mysql_data:

@@ -432,11 +432,100 @@ details.disclose .inner { padding: 18px; }
 .demo-creds code { font-family: var(--mono); font-size: 12px; color: var(--accent-ink); background: var(--accent-50); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
 
 /* ---------- Responsive ---------- */
+/* ---------- Workflow helpers ---------- */
+.grow { flex: 1; min-width: 0; }
+.stack-s > * + * { margin-top: 10px; }
+.row.center { justify-content: center; flex-wrap: wrap; }
+.flash-link { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.flash-link:hover { color: #dbe6f0; }
+.alert > form, .alert > .btn { margin-left: auto; flex-shrink: 0; align-self: center; }
+
+/* Pipeline steps on the candidate page */
+.pipe-steps { list-style: none; margin: 0 0 18px; padding: 14px 18px; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.pipe-steps li { flex: 1; display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
+.pipe-steps li:last-child { flex: 0 0 auto; }
+.pipe-steps li:not(:last-child)::after { content: ""; flex: 1; min-width: 12px; height: 2px; background: var(--line); border-radius: 2px; }
+.pipe-steps li.done::after { background: var(--accent) !important; }
+.pipe-steps .dot { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; flex-shrink: 0; border: 1.5px solid var(--line); background: var(--card); font-size: 12px; font-weight: 600; }
+.pipe-steps .dot [data-lucide] { width: 14px; height: 14px; }
+.pipe-steps li.done { color: var(--ink-2); }
+.pipe-steps li.done .dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pipe-steps li.current { color: var(--accent-ink); font-weight: 600; }
+.pipe-steps li.current .dot { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-50); box-shadow: 0 0 0 3px var(--accent-50); }
+.pipe-steps .lbl { white-space: nowrap; }
+
+/* Next-step panel (shown at the top on phones, in the sidebar elsewhere) */
+.ns-mobile { display: none; }
+.next-step { border-color: var(--accent-200); }
+.next-step .card-h { background: var(--accent-50); }
+.ns-hint { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+.ns-recs { list-style: none; margin: 0; padding: 0; font-size: 13px; border: 1px solid var(--line-2); border-radius: var(--r-sm); }
+.ns-recs li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; }
+.ns-recs li + li { border-top: 1px solid var(--line-2); }
+.rec-strong_yes, .rec-yes { color: var(--green); }
+.rec-no, .rec-strong_no { color: var(--red, #b91c1c); }
+.rec-none { color: var(--muted); font-weight: 500; }
+details.disclose-sm summary { padding: 8px 12px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
+details.disclose-sm summary [data-lucide] { width: 15px; height: 15px; }
+details.disclose-sm .inner { padding: 12px; }
+
+/* Dashboard to-do queue */
+.todo-list li { padding: 0; }
+.todo-item { display: flex; align-items: center; gap: 12px; padding: 12px 18px; color: var(--ink); transition: background .12s; }
+.todo-item:hover { background: var(--paper); color: var(--ink); }
+.todo-item .ic { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-50); color: var(--accent-ink); flex-shrink: 0; }
+.todo-item .ic [data-lucide] { width: 16px; height: 16px; }
+.todo-text { flex: 1; min-width: 0; }
+.todo-text b { font-weight: 600; }
+.todo-cta { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.todo-cta [data-lucide] { width: 16px; height: 16px; }
+
+/* Getting started */
+.gs-steps { list-style: none; margin: 0; padding: 4px 0; }
+.gs-steps li { display: flex; align-items: center; gap: 14px; padding: 12px 18px; }
+.gs-steps li + li { border-top: 1px solid var(--line-2); }
+.gs-steps li > div { flex: 1; min-width: 0; }
+.gs-steps .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-50); color: var(--accent-ink); font-weight: 600; flex-shrink: 0; }
+
+/* Kanban empty column */
+.kcol-empty { font-size: 12.5px; color: var(--muted); padding: 14px 8px; text-align: center; border: 1px dashed var(--line); border-radius: var(--r-sm); }
+
+/* Bulk selection */
+.col-check { width: 36px; }
+.col-check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.table tr.selected td { background: var(--accent-50); }
+.bulkbar { position: sticky; bottom: 12px; margin: 0 12px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--accent-200); border-radius: var(--r); box-shadow: var(--shadow-lg); z-index: 5; }
+.bulkbar[hidden] { display: none; }
+.bulkbar select { width: auto; min-height: 32px; padding: 4px 30px 4px 10px; }
+.bulk-count { font-size: 13px; color: var(--ink-2); margin-right: 4px; }
+
+/* Confirmation dialog */
+dialog.confirm { border: 1px solid var(--line); border-radius: var(--r); padding: 22px; width: min(420px, calc(100vw - 32px)); box-shadow: var(--shadow-lg); color: var(--ink); }
+dialog.confirm::backdrop { background: rgba(17, 24, 39, .4); }
+dialog.confirm p { margin: 0 0 18px; font-size: 15px; line-height: 1.5; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .pipe-steps { padding: 12px; gap: 6px; }
+  .pipe-steps .lbl { display: none; }
+  .pipe-steps li.current .lbl { display: inline; }
+  .pipe-steps li.current { flex: 1 0 auto; }
+  .col-check { width: auto; }
+  .table td.col-check { padding-bottom: 0; }
+  .bulkbar { margin: 0 0 12px; bottom: 8px; }
+  .alert { flex-wrap: wrap; }
+  .alert > form, .alert > .btn { margin-left: 0; }
+  .todo-item { padding: 12px 14px; }
+  .gs-steps li { flex-wrap: wrap; padding: 12px 14px; }
+}
+
 @media (max-width: 1520px) {
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1100px) {
   .g-main { grid-template-columns: minmax(0, 1fr); }
+  .ns-mobile { display: block; margin-bottom: 18px; }
+  .ns-desk { display: none; }
   .g-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .outbox-grid { grid-template-columns: minmax(0, 1fr); }
   .mail-list { max-height: 380px; }

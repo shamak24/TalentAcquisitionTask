@@ -22,7 +22,13 @@ def _load_dotenv(path: Path) -> None:
 _load_dotenv(BASE_DIR / ".env")
 
 
+_PLACEHOLDER_SECRETS = {"", "change-me", "change-me-in-production", "replace-with-a-long-random-string"}
+
+
 class Settings:
+    # "development" (default) keeps demo conveniences on. "production" turns them off and
+    # refuses to start with unsafe settings (see check_production_settings below).
+    APP_ENV: str = os.getenv("APP_ENV", "development").strip().lower()
     APP_NAME: str = os.getenv("APP_NAME", "TalentFlow")
     COMPANY_NAME: str = os.getenv("COMPANY_NAME", "Acme Technologies Pvt. Ltd.")
     COMPANY_ADDRESS: str = os.getenv("COMPANY_ADDRESS", "4th Floor, Tech Park, Bengaluru, India")
@@ -48,6 +54,35 @@ class Settings:
     # Background automation loop (reminders, offer expiry)
     SCHEDULER_INTERVAL_SECONDS: int = int(os.getenv("SCHEDULER_INTERVAL_SECONDS", "300"))
     ENABLE_SCHEDULER: bool = os.getenv("ENABLE_SCHEDULER", "true").lower() == "true"
+
+
+    @property
+    def is_production(self) -> bool:
+        return self.APP_ENV == "production"
+
+    @property
+    def uses_https(self) -> bool:
+        return self.BASE_URL.startswith("https://")
+
+    @property
+    def show_demo_logins(self) -> bool:
+        """Show the demo account list on the login page (development only)."""
+        return not self.is_production and os.getenv("SHOW_DEMO_LOGINS", "true").lower() == "true"
+
+
+def check_production_settings(s: "Settings") -> list[str]:
+    """Return a list of problems that make the current config unsafe for production."""
+    problems = []
+    if s.SECRET_KEY in _PLACEHOLDER_SECRETS or len(s.SECRET_KEY) < 32:
+        problems.append("SECRET_KEY is missing, a placeholder, or shorter than 32 characters. "
+                        "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(48))\"")
+    if "localhost" in s.BASE_URL or "127.0.0.1" in s.BASE_URL:
+        problems.append("BASE_URL points to localhost; set it to the public address, e.g. https://careers.example.com")
+    elif not s.uses_https:
+        problems.append("BASE_URL should use https:// in production")
+    if s.DATABASE_URL.startswith("sqlite"):
+        problems.append("DATABASE_URL uses SQLite; use MySQL in production")
+    return problems
 
 
 settings = Settings()

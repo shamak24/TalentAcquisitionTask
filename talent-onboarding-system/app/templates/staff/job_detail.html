@@ -3,11 +3,13 @@
 {% block crumbs %}<div class="crumbs"><a href="/jobs">Jobs</a> / {{ job.department.name if job.department else 'General' }}</div>{% endblock %}
 {% block heading %}{{ job.title }} <span style="vertical-align:middle">{{ status_badge(job.status)|safe }}</span>{% endblock %}
 {% block actions %}
-  {% if job.status.value == 'open' %}<a class="btn" href="/careers/{{ job.id }}" target="_blank"><i data-lucide="external-link"></i>View on careers site</a>{% endif %}
+  {% if job.status.value == 'open' %}
+  <button class="btn" type="button" data-copy="{{ settings.BASE_URL }}/careers/{{ job.id }}"><i data-lucide="link"></i>Copy job link</button>
+  <a class="btn" href="/careers/{{ job.id }}" target="_blank"><i data-lucide="external-link"></i>View on careers site</a>{% endif %}
   {% if can_edit %}
   <form method="post" action="/jobs/{{ job.id }}/status" class="inline-form">
     {% if job.status.value == 'open' %}
-      <button class="btn" name="status" value="closed"><i data-lucide="lock"></i>Close job</button>
+      <button class="btn" name="status" value="closed" data-confirm-btn="Close this job? It will be removed from the careers site and stop taking applications."><i data-lucide="lock"></i>Close job</button>
     {% else %}
       <button class="btn btn-success" name="status" value="open">Publish</button>
     {% endif %}
@@ -16,6 +18,10 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if job.status.value != 'open' and can_edit %}
+<div class="alert alert-info mb"><i data-lucide="eye-off"></i><div class="grow">This job is <b>{{ job.status.value }}</b>, so candidates can't see it or apply.</div>
+  <form method="post" action="/jobs/{{ job.id }}/status" class="inline-form"><button class="btn btn-primary btn-sm" name="status" value="open"><i data-lucide="globe"></i>Publish now</button></form></div>
+{% endif %}
 <div class="meta-row mb">
   <span>{{ job.location }}</span>
   <span>{{ job.employment_type }}</span>
@@ -25,6 +31,13 @@
   {% if job.hiring_manager %}<span>Hiring manager: {{ job.hiring_manager.full_name }}</span>{% endif %}
 </div>
 
+{% set total_active = columns.values()|map('length')|sum %}
+{% if total_active == 0 and not closed %}
+<div class="card mb"><div class="empty"><i data-lucide="users"></i><div><b>No applicants yet</b></div>
+  <div class="small">{% if job.status.value == 'open' %}Share the job link on LinkedIn, job boards or with your team to get applications flowing.{% else %}Publish the job to start receiving applications.{% endif %}</div>
+  {% if job.status.value == 'open' %}<button class="btn btn-sm mt" type="button" data-copy="{{ settings.BASE_URL }}/careers/{{ job.id }}"><i data-lucide="link"></i>Copy job link</button>{% endif %}
+</div></div>
+{% endif %}
 <div class="kanban">
   {% for stage, apps in columns.items() %}
   <div class="kcol">
@@ -39,7 +52,7 @@
       </div>
     </a>
     {% else %}
-    <div class="small faint" style="padding:6px">No candidates</div>
+    <div class="kcol-empty">None</div>
     {% endfor %}
   </div>
   {% endfor %}

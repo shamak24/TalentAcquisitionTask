@@ -322,6 +322,10 @@ def seed() -> None:
 
 
 if __name__ == "__main__":
+    if settings.is_production and "--force" not in sys.argv:
+        sys.exit("APP_ENV=production: refusing to load demo data (it creates accounts with a known password).\n"
+                 "Create your admin with `python -m scripts.create_admin` instead, "
+                 "or pass --force if you really want demo data.")
     if "--reset" in sys.argv:
         Base.metadata.drop_all(bind=engine)
         print("Dropped all tables.")

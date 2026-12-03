@@ -57,7 +57,7 @@
     <div class="card">
       <div class="card-h"><h2>Cancel interview</h2></div>
       <div class="card-b">
-        <form method="post" action="/interviews/{{ iv.id }}/cancel" data-confirm="Cancel this interview and notify the candidate?">
+        <form method="post" action="/interviews/{{ iv.id }}/cancel" data-confirm="Cancel this interview? The candidate is emailed and the slot is freed." data-confirm-ok="Cancel interview" data-confirm-danger>
           <div class="field"><input type="text" name="reason" placeholder="Reason (shared with candidate)"></div>
           <button class="btn btn-danger btn-block" type="submit"><i data-lucide="x-circle"></i>Cancel &amp; free slot</button>
         </form>

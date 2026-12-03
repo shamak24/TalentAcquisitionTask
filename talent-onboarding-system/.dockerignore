@@ -1,5 +1,12 @@
+.env
+.env.*
+!.env.example
 uploads/
 __pycache__/
 *.pyc
 .pytest_cache/
-.env
+.venv/
+venv/
+.git/
+_ui_backup_*/
+docs/screenshots/

@@ -9,8 +9,117 @@
   <a class="btn btn-primary" href="/applications/{{ app.id }}/offer/new"><i data-lucide="file-signature"></i>Create offer</a>
   {% endif %}
   {% if app.onboarding %}<a class="btn btn-success" href="/onboarding/{{ app.onboarding.id }}"><i data-lucide="clipboard-check"></i>Onboarding</a>{% endif %}
+  {% if next_in_stage %}<a class="btn" href="/applications/{{ next_in_stage.id }}" title="Next candidate in {{ app.stage|stage_label }}: {{ next_in_stage.candidate.full_name }}">Next in {{ app.stage|stage_label }}<i data-lucide="arrow-right"></i></a>{% endif %}
 {% endblock %}
 {% block content %}
+{% set st = app.stage.value %}
+{% set flow = ['applied', 'screening', 'interview', 'offer', 'hired'] %}
+{% if st in flow %}
+<ol class="pipe-steps" aria-label="Hiring progress">
+  {% set cur = flow.index(st) %}
+  {% for s in flow %}
+  <li class="{{ 'done' if loop.index0 < cur else ('current' if loop.index0 == cur) }}" {{ 'aria-current=step' if loop.index0 == cur }}>
+    <span class="dot">{% if loop.index0 < cur %}<i data-lucide="check"></i>{% else %}{{ loop.index }}{% endif %}</span>
+    <span class="lbl">{{ s|stage_label }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+{% set last = app.history|first %}
+<div class="alert alert-info mb"><i data-lucide="archive"></i><div>This application is <b>{{ st }}</b>{% if last %} since {{ last.created_at|date }}{% if last.note %} · “{{ last.note }}”{% endif %}{% endif %}.
+  {% if can_edit %}You can reopen it from the panel on the right.{% endif %}</div></div>
+{% endif %}
+{% set ns_card %}
+    {% if can_edit %}
+    <div class="card next-step">
+      <div class="card-h"><h2>Next step</h2>{{ stage_badge(app.stage)|safe }}</div>
+      <div class="card-b stack-s">
+        {% if st == 'applied' %}
+          <p class="ns-hint">New application. Check the profile and résumé, then decide.</p>
+          <form method="post" action="/applications/{{ app.id }}/stage">
+            <input type="hidden" name="to_stage" value="screening"><input type="hidden" name="notify" value="1">
+            <button class="btn btn-primary btn-block" type="submit"><i data-lucide="check"></i>Shortlist for screening</button>
+          </form>
+          <a class="btn btn-block" href="#schedule" data-open="schedule"><i data-lucide="calendar-plus"></i>Skip ahead and schedule an interview</a>
+          <p class="help">Shortlisting emails the candidate that their application is under review.</p>
+        {% elif st == 'screening' %}
+          <p class="ns-hint">Shortlisted. Book the first interview when you're ready.</p>
+          <a class="btn btn-primary btn-block" href="#schedule" data-open="schedule"><i data-lucide="calendar-plus"></i>Schedule an interview</a>
+        {% elif st == 'interview' %}
+          {% if feedback_due %}
+            {% set iv = feedback_due[0] %}
+            <p class="ns-hint"><b>{{ iv.round_name }}</b> finished on {{ iv.start_at|date('%d %b') }}. Feedback from {{ iv.interviewer.full_name }} is still due.</p>
+            <a class="btn btn-primary btn-block" href="/interviews/{{ iv.id }}"><i data-lucide="message-square"></i>Add interview feedback</a>
+          {% elif upcoming_iv %}
+            <p class="ns-hint"><b>{{ upcoming_iv.round_name }}</b> is booked for {{ upcoming_iv.start_at|date('%a %d %b') }}, {{ upcoming_iv.start_at|time }} with {{ upcoming_iv.interviewer.full_name }}.</p>
+            <a class="btn btn-block" href="/interviews/{{ upcoming_iv.id }}"><i data-lucide="calendar-check"></i>Open interview</a>
+          {% elif done_ivs %}
+            {% set labels = {'strong_yes':'Strong hire','yes':'Hire','no':'No hire','strong_no':'Strong no hire'} %}
+            <p class="ns-hint">{{ done_ivs|length }} round{{ '' if done_ivs|length == 1 else 's' }} done. Ready to decide?</p>
+            <ul class="ns-recs">{% for iv in done_ivs %}<li><span>{{ iv.round_name }}</span><b class="rec-{{ iv.recommendation or 'none' }}">{{ labels.get(iv.recommendation, 'No verdict') }}</b></li>{% endfor %}</ul>
+            <a class="btn btn-primary btn-block" href="/applications/{{ app.id }}/offer/new"><i data-lucide="file-signature"></i>Make an offer</a>
+            <a class="btn btn-block" href="#schedule" data-open="schedule"><i data-lucide="calendar-plus"></i>Schedule another round</a>
+          {% else %}
+            <p class="ns-hint">Moved to interview, but nothing is booked yet.</p>
+            <a class="btn btn-primary btn-block" href="#schedule" data-open="schedule"><i data-lucide="calendar-plus"></i>Schedule an interview</a>
+          {% endif %}
+        {% elif st == 'offer' %}
+          {% if latest_offer and latest_offer.status.value == 'draft' %}
+            <p class="ns-hint">The offer letter is drafted but hasn't been sent.</p>
+            <a class="btn btn-primary btn-block" href="/offers/{{ latest_offer.id }}"><i data-lucide="send"></i>Review and send offer</a>
+          {% elif latest_offer and latest_offer.status.value == 'sent' %}
+            <p class="ns-hint">Offer sent {{ latest_offer.sent_at|ago }}{% if latest_offer.viewed_at %} and opened by the candidate{% endif %}. It expires on {{ latest_offer.expiry_date|date }}.</p>
+            <a class="btn btn-block" href="/offers/{{ latest_offer.id }}"><i data-lucide="file-signature"></i>View offer</a>
+          {% else %}
+            <p class="ns-hint">No active offer.</p>
+            <a class="btn btn-primary btn-block" href="/applications/{{ app.id }}/offer/new"><i data-lucide="file-signature"></i>Create offer</a>
+          {% endif %}
+        {% elif st == 'hired' %}
+          <p class="ns-hint">Hired. Paperwork is tracked in onboarding.</p>
+          {% if app.onboarding %}<a class="btn btn-success btn-block" href="/onboarding/{{ app.onboarding.id }}"><i data-lucide="clipboard-check"></i>Open onboarding ({{ app.onboarding.progress }}%)</a>{% endif %}
+        {% else %}
+          <p class="ns-hint">This application is closed.</p>
+          <form method="post" action="/applications/{{ app.id }}/stage">
+            <input type="hidden" name="to_stage" value="applied">
+            <button class="btn btn-block" type="submit"><i data-lucide="rotate-ccw"></i>Reopen application</button>
+          </form>
+        {% endif %}
+
+        {% if st in ('applied', 'screening', 'interview', 'offer') %}
+        <details class="disclose disclose-sm">
+          <summary><i data-lucide="user-x"></i>Reject candidate</summary>
+          <div class="inner">
+            <form method="post" action="/applications/{{ app.id }}/stage" data-confirm="Reject {{ cand.full_name }} for {{ job.title }}?" data-confirm-ok="Reject" data-confirm-danger>
+              <input type="hidden" name="to_stage" value="rejected">
+              <div class="field"><input type="text" name="note" placeholder="Reason, for the team (optional)"></div>
+              <label class="checkbox mb small"><input type="checkbox" name="notify" value="1" checked>Send the candidate a polite rejection email</label>
+              <button class="btn btn-danger btn-block" type="submit">Reject</button>
+            </form>
+          </div>
+        </details>
+        {% endif %}
+        {% set others = next_stages|rejectattr('value', 'in', ['offer', 'hired', 'rejected'])|list %}
+        {% if others %}
+        <details class="disclose disclose-sm">
+          <summary><i data-lucide="arrow-right-left"></i>Move to another stage</summary>
+          <div class="inner">
+            <form method="post" action="/applications/{{ app.id }}/stage">
+              <div class="field"><select name="to_stage" required>
+                {% for s in others %}<option value="{{ s.value }}">{{ s|stage_label }}</option>{% endfor %}
+              </select></div>
+              <div class="field"><input type="text" name="note" placeholder="Note (optional)"></div>
+              <label class="checkbox mb small"><input type="checkbox" name="notify" value="1">Email the candidate (screening only)</label>
+              <button class="btn btn-block" type="submit">Update stage</button>
+            </form>
+          </div>
+        </details>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+{% endset %}
+<div class="ns-mobile">{{ ns_card }}</div>
 <div class="grid g-main">
   <div class="stack">
     <!-- Overview -->
@@ -53,7 +162,7 @@
 
       {% if can_edit and app.stage.value not in ('hired','rejected','withdrawn') %}
       <div class="card-b" style="{{ 'border-top:1px solid var(--line)' if app.interviews }}">
-        <details class="disclose" {{ 'open' if not app.interviews }}>
+        <details class="disclose" id="schedule" {{ 'open' if not app.interviews or st in ('applied', 'screening') }}>
           <summary><i data-lucide="calendar-plus"></i>Schedule an interview</summary>
           <div class="inner">
             <form method="post" action="/applications/{{ app.id }}/schedule">
@@ -131,21 +240,7 @@
 
   <!-- Sidebar -->
   <div class="stack">
-    {% if can_edit and next_stages %}
-    <div class="card">
-      <div class="card-h"><h2>Move stage</h2>{{ stage_badge(app.stage)|safe }}</div>
-      <div class="card-b">
-        <form method="post" action="/applications/{{ app.id }}/stage">
-          <div class="field"><select name="to_stage" required>
-            {% for s in next_stages if s.value not in ('offer', 'hired') %}<option value="{{ s.value }}">{{ s|stage_label }}</option>{% endfor %}
-          </select></div>
-          <div class="field"><input type="text" name="note" placeholder="Reason / note (optional)"></div>
-          <label class="checkbox mb small"><input type="checkbox" name="notify" value="1" checked>Email the candidate (screening / rejection)</label>
-          <button class="btn btn-primary btn-block" type="submit">Update stage</button>
-        </form>
-      </div>
-    </div>
-    {% endif %}
+    {% if can_edit %}<div class="ns-desk" id="stage">{{ ns_card }}</div>{% endif %}
 
     {% if can_edit %}
     <div class="card">

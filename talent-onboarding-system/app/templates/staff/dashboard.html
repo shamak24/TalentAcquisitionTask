@@ -22,8 +22,37 @@
     <div class="hint">{{ pending_reviews }} item{{ '' if pending_reviews == 1 else 's' }} awaiting review</div></div>
 </div>
 
+{% if total_jobs == 0 and user.role.value in ('admin', 'recruiter') %}
+<div class="card mb getting-started">
+  <div class="card-h"><h2>Get started in four steps</h2></div>
+  <ol class="gs-steps">
+    <li><span class="dot">1</span><div><b>Post a job</b><div class="small muted">Write the role and publish it to your careers site.</div></div><a class="btn btn-primary btn-sm" href="/jobs/new">Post a job</a></li>
+    <li><span class="dot">2</span><div><b>Share the careers page</b><div class="small muted">Candidates apply there and land straight in your pipeline.</div></div><a class="btn btn-sm" href="/careers" target="_blank">Open</a></li>
+    <li><span class="dot">3</span><div><b>Add interview availability</b><div class="small muted">So interviews can be auto-scheduled or self-booked.</div></div><a class="btn btn-sm" href="/interviews/availability">Add slots</a></li>
+    <li><span class="dot">4</span><div><b>Invite your team</b><div class="small muted">Recruiters and interviewers get their own logins.</div></div>{% if user.role.value == 'admin' %}<a class="btn btn-sm" href="/users">Invite</a>{% endif %}</li>
+  </ol>
+</div>
+{% endif %}
+
 <div class="grid g-main">
   <div class="stack">
+    <div class="card todo">
+      <div class="card-h"><h2>Needs your attention</h2>{% if todos %}<span class="tag mono">{{ todos|sum(attribute=1) }}</span>{% endif %}</div>
+      {% if todos %}
+      <ul class="list todo-list">
+        {% for icon, count, label, url, cta in todos %}
+        <li><a class="todo-item" href="{{ url }}">
+          <span class="ic"><i data-lucide="{{ icon }}"></i></span>
+          <span class="todo-text"><b>{{ count }}</b> {{ label }}</span>
+          <span class="todo-cta">{{ cta }}<i data-lucide="chevron-right"></i></span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty"><i data-lucide="check-check"></i><div><b>You're all caught up</b></div><div class="small">New applications, feedback and offers that need you will show up here.</div></div>
+      {% endif %}
+    </div>
+
     <div class="card">
       <div class="card-h"><h2>Hiring funnel</h2><a class="small" href="/applications">View all →</a></div>
       <div class="card-b">
@@ -53,7 +82,10 @@
         {% endfor %}
       </tbody></table></div>
       {% else %}
-      <div class="empty">No upcoming interviews.</div>
+      <div class="empty"><i data-lucide="calendar"></i><div>No upcoming interviews.</div>
+        {% if user.role.value in ('admin','recruiter') %}<div class="small">Schedule one from a candidate's page.</div>
+        <a class="btn btn-sm mt" href="/applications?stage=screening">See shortlisted candidates</a>
+        {% else %}<a class="btn btn-sm mt" href="/interviews/availability">Add availability</a>{% endif %}</div>
       {% endif %}
     </div>
 

@@ -32,7 +32,7 @@
       <a href="/users" class="{{ 'active' if active == 'users' }}"><i data-lucide="shield"></i>Users &amp; teams</a>
       {% endif %}
       <a href="/careers" target="_blank"><i data-lucide="globe"></i>Careers site</a>
-      <a href="/docs" target="_blank"><i data-lucide="code-2"></i>API docs</a>
+      {% if not settings.is_production %}<a href="/docs" target="_blank"><i data-lucide="code-2"></i>API docs</a>{% endif %}
     </nav>
     <div class="sidebar-foot">
       <div class="me">

@@ -17,7 +17,7 @@
       <tr>
         <td class="nowrap" style="width:130px"><b>{{ iv.start_at|time }}</b><div class="small muted">until {{ iv.end_at|time }}</div></td>
         <td><div class="cell-person"><span class="avatar">{{ iv.application.candidate.full_name|initials }}</span>
-          <div><b>{{ iv.application.candidate.full_name }}</b><span>{{ iv.application.job.title }}</span></div></div></td>
+          <div><b><a href="/applications/{{ iv.application_id }}">{{ iv.application.candidate.full_name }}</a></b><span>{{ iv.application.job.title }}</span></div></div></td>
         <td><span class="tag">{{ iv.round_name }}</span><div class="small muted mt-s">{{ iv.mode.value|title }}</div></td>
         <td class="small">with <b>{{ iv.interviewer.full_name }}</b></td>
         <td>{{ status_badge(iv.status)|safe }}</td>
@@ -32,6 +32,15 @@
   </div>
   {% endfor %}
 {% else %}
-<div class="card"><div class="empty"><i data-lucide="calendar-x"></i><div>Nothing here.</div></div></div>
+<div class="card"><div class="empty">
+  {% if tab == 'feedback' %}<i data-lucide="check-check"></i><div><b>No feedback outstanding</b></div><div class="small">Finished interviews that still need a scorecard appear here.</div>
+  {% elif tab == 'past' %}<i data-lucide="history"></i><div>No past or cancelled interviews yet.</div>
+  {% else %}<i data-lucide="calendar-x"></i><div><b>No upcoming interviews</b></div>
+    {% if user.role.value in ('admin','recruiter') %}<div class="small">Open a shortlisted candidate and use “Schedule an interview”. You can auto-book, pick a slot, or let the candidate choose.</div>
+    <a class="btn btn-primary btn-sm mt" href="/applications?stage=screening">See shortlisted candidates</a>
+    {% else %}<div class="small">Interviews assigned to you will show here. Make sure your availability is up to date.</div>
+    <a class="btn btn-sm mt" href="/interviews/availability">Update availability</a>{% endif %}
+  {% endif %}
+</div></div>
 {% endif %}
 {% endblock %}
