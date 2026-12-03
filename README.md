@@ -10,6 +10,34 @@ It is built with **Python (FastAPI)** and a **MySQL** database, and has server-r
 | **Digital Offer Letters** | Branded **PDF offer letters**, sent by email with a secure link. The candidate **e-signs online** (typed name, timestamp and IP are recorded) or declines. Opens are tracked and offers expire automatically |
 | **Paperless Onboarding** | Accepting an offer **automatically creates** an onboarding checklist. The new hire fills forms, uploads documents and acknowledges policies in a portal. HR approves or rejects each item and tracks progress through to Day 1 |
 
+
+## Screenshots
+
+| Recruiter dashboard | Candidate profile with next step |
+|---|---|
+| ![Dashboard](docs/screenshots/02_dashboard.png) | ![Candidate profile](docs/screenshots/06_candidate_profile.png) |
+| **Hiring pipeline board** | **Interview scorecard** |
+| ![Pipeline board](docs/screenshots/04_job_pipeline_kanban.png) | ![Interview scorecard](docs/screenshots/08_interview_scorecard.png) |
+| **Public careers site** | **Candidate e-signs the offer** |
+| ![Careers site](docs/screenshots/16_careers_site.png) | ![Offer e-sign](docs/screenshots/20_offer_esign.png) |
+
+<details>
+<summary>More screenshots</summary>
+
+| | |
+|---|---|
+| **Sign in**<br>![Login](docs/screenshots/01_login.png) | **Job postings**<br>![Jobs](docs/screenshots/03_jobs.png) |
+| **Candidates**<br>![Candidates](docs/screenshots/05_candidates.png) | **Interviews**<br>![Interviews](docs/screenshots/07_interviews.png) |
+| **Interviewer availability**<br>![Availability](docs/screenshots/09_availability.png) | **Offers**<br>![Offers](docs/screenshots/10_offers.png) |
+| **Create an offer**<br>![Create offer](docs/screenshots/14_create_offer.png) | **Offer letter PDF**<br>![Offer letter PDF](docs/screenshots/24_offer_letter_pdf-1.png) |
+| **Onboarding list**<br>![Onboarding](docs/screenshots/11_onboarding_list.png) | **Reviewing onboarding documents**<br>![Onboarding review](docs/screenshots/12_onboarding_review.png) |
+| **Email outbox**<br>![Email outbox](docs/screenshots/13_email_outbox.png) | **Users and teams**<br>![Users](docs/screenshots/15_users_admin.png) |
+| **Job page and application form**<br>![Job apply](docs/screenshots/17_job_apply.png) | **Candidate status tracker**<br>![Tracker](docs/screenshots/18_candidate_tracker.png) |
+| **Candidate self-scheduling**<br>![Self scheduling](docs/screenshots/19_self_scheduling.png) | **New-hire onboarding portal**<br>![New hire portal](docs/screenshots/21_new_hire_portal.png) |
+| **Mobile: job page**<br><img src="docs/screenshots/22_mobile_job.png" width="260" alt="Mobile job page"> | **Mobile: onboarding portal**<br><img src="docs/screenshots/23_mobile_onboarding.png" width="260" alt="Mobile onboarding"> |
+
+</details>
+
 ---
 
 ## Quick start
@@ -41,13 +69,10 @@ uvicorn app.main:app --reload
 
 Then open <http://localhost:8000>.
 
-### Option B: Docker (optional)
+### Option B: Docker
 
-```bash
-docker compose up --build
-```
-
-This starts MySQL 8 and the app, then seeds the demo data.
+`docker-compose.yml` is set up as a production-style stack (see **Deploying** below). It does not load demo data.
+For a quick local demo, use Option A.
 
 ### Demo accounts (password `Password@123`)
 
@@ -59,6 +84,35 @@ This starts MySQL 8 and the app, then seeds the demo data.
 
 Candidates don't need an account. They use the public careers page and private links
 that are emailed to them for tracking, scheduling, the offer and onboarding.
+
+---
+
+## Deploying
+
+Set `APP_ENV=production` on the server. In production mode the app:
+
+- **refuses to start** if `SECRET_KEY` is a placeholder or shorter than 32 characters, if `BASE_URL` is `localhost` or not `https://`, or if the database is SQLite;
+- hides the demo accounts on the login page and turns off `/docs` and `/redoc`;
+- sends the session cookie over HTTPS only (whenever `BASE_URL` starts with `https://`);
+- refuses to run `scripts.seed` (the demo data creates accounts with a known password).
+
+**Checklist**
+
+1. Copy `.env.example` to `.env` on the server and set `APP_ENV=production`, `BASE_URL=https://your-domain`,
+   a fresh `SECRET_KEY` (`python -c "import secrets; print(secrets.token_urlsafe(48))"`), the database settings and SMTP.
+2. Start it:
+   - **Docker:** also set `DB_PASSWORD` and `DB_ROOT_PASSWORD`, then `docker compose up -d --build`.
+     MySQL is not exposed outside Docker, and the app listens on `127.0.0.1:8000` for your reverse proxy.
+   - **A platform such as Render or Railway:** use the `Dockerfile`, add the `.env` values as environment variables,
+     and attach a MySQL database and a persistent disk mounted at `/app/uploads`.
+   - **Plain server:** `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips="*"`
+3. Put HTTPS in front of it (your platform does this, or use Caddy / Nginx with Let's Encrypt).
+4. Create the first admin (password is prompted):
+   `python -m scripts.create_admin --email you@company.com --name "Your Name"`
+   (with Docker: `docker compose exec app python -m scripts.create_admin ...`). Add other staff from **Users & teams**.
+
+Keep **one worker**: the reminder/offer-expiry job runs inside the app process, so extra workers would send duplicate emails.
+Back up the MySQL database and the `uploads/` folder (resumes, documents and offer PDFs).
 
 ---
 
@@ -224,9 +278,12 @@ talent-onboarding-system/
 │   ├── services/            # pipeline, scheduling, offers, onboarding, email, files
 │   ├── templates/           # staff/, public/, emails/ (HTML email templates)
 │   └── static/              # css/app.css (design system), js/app.js, self-hosted font & icons
-├── scripts/seed.py          # realistic demo data (uses the real services)
+├── scripts/
+│   ├── seed.py              # realistic demo data (uses the real services)
+│   └── create_admin.py      # create the first admin account (production)
 ├── sql/schema.sql           # MySQL DDL
 ├── tests/test_flow.py       # end-to-end lifecycle test
+├── docs/screenshots/        # images used in this README
 ├── requirements.txt · .env.example · Dockerfile · docker-compose.yml
 ```
 
