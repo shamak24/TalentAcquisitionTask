@@ -15,26 +15,26 @@ It is built with **Python (FastAPI)** and a **MySQL** database, and has server-r
 
 | Recruiter dashboard | Candidate profile with next step |
 |---|---|
-| ![Dashboard](docs/screenshots/02_dashboard.png) | ![Candidate profile](docs/screenshots/06_candidate_profile.png) |
+| ![Dashboard](talent-onboarding-system/docs/screenshots/02_dashboard.png) | ![Candidate profile](talent-onboarding-system/docs/screenshots/06_candidate_profile.png) |
 | **Hiring pipeline board** | **Interview scorecard** |
-| ![Pipeline board](docs/screenshots/04_job_pipeline_kanban.png) | ![Interview scorecard](docs/screenshots/08_interview_scorecard.png) |
+| ![Pipeline board](talent-onboarding-system/docs/screenshots/04_job_pipeline_kanban.png) | ![Interview scorecard](talent-onboarding-system/docs/screenshots/08_interview_scorecard.png) |
 | **Public careers site** | **Candidate e-signs the offer** |
-| ![Careers site](docs/screenshots/16_careers_site.png) | ![Offer e-sign](docs/screenshots/20_offer_esign.png) |
+| ![Careers site](talent-onboarding-system/docs/screenshots/16_careers_site.png) | ![Offer e-sign](talent-onboarding-system/docs/screenshots/20_offer_esign.png) |
 
 <details>
 <summary>More screenshots</summary>
 
 | | |
 |---|---|
-| **Sign in**<br>![Login](docs/screenshots/01_login.png) | **Job postings**<br>![Jobs](docs/screenshots/03_jobs.png) |
-| **Candidates**<br>![Candidates](docs/screenshots/05_candidates.png) | **Interviews**<br>![Interviews](docs/screenshots/07_interviews.png) |
-| **Interviewer availability**<br>![Availability](docs/screenshots/09_availability.png) | **Offers**<br>![Offers](docs/screenshots/10_offers.png) |
-| **Create an offer**<br>![Create offer](docs/screenshots/14_create_offer.png) | **Offer letter PDF**<br>![Offer letter PDF](docs/screenshots/24_offer_letter_pdf-1.png) |
-| **Onboarding list**<br>![Onboarding](docs/screenshots/11_onboarding_list.png) | **Reviewing onboarding documents**<br>![Onboarding review](docs/screenshots/12_onboarding_review.png) |
-| **Email outbox**<br>![Email outbox](docs/screenshots/13_email_outbox.png) | **Users and teams**<br>![Users](docs/screenshots/15_users_admin.png) |
-| **Job page and application form**<br>![Job apply](docs/screenshots/17_job_apply.png) | **Candidate status tracker**<br>![Tracker](docs/screenshots/18_candidate_tracker.png) |
-| **Candidate self-scheduling**<br>![Self scheduling](docs/screenshots/19_self_scheduling.png) | **New-hire onboarding portal**<br>![New hire portal](docs/screenshots/21_new_hire_portal.png) |
-| **Mobile: job page**<br><img src="docs/screenshots/22_mobile_job.png" width="260" alt="Mobile job page"> | **Mobile: onboarding portal**<br><img src="docs/screenshots/23_mobile_onboarding.png" width="260" alt="Mobile onboarding"> |
+| **Sign in**<br>![Login](talent-onboarding-system/docs/screenshots/01_login.png) | **Job postings**<br>![Jobs](talent-onboarding-system/docs/screenshots/03_jobs.png) |
+| **Candidates**<br>![Candidates](talent-onboarding-system/docs/screenshots/05_candidates.png) | **Interviews**<br>![Interviews](talent-onboarding-system/docs/screenshots/07_interviews.png) |
+| **Interviewer availability**<br>![Availability](talent-onboarding-system/docs/screenshots/09_availability.png) | **Offers**<br>![Offers](talent-onboarding-system/docs/screenshots/10_offers.png) |
+| **Create an offer**<br>![Create offer](talent-onboarding-system/docs/screenshots/14_create_offer.png) | **Offer letter PDF**<br>![Offer letter PDF](talent-onboarding-system/docs/screenshots/24_offer_letter_pdf-1.png) |
+| **Onboarding list**<br>![Onboarding](talent-onboarding-system/docs/screenshots/11_onboarding_list.png) | **Reviewing onboarding documents**<br>![Onboarding review](talent-onboarding-system/docs/screenshots/12_onboarding_review.png) |
+| **Email outbox**<br>![Email outbox](talent-onboarding-system/docs/screenshots/13_email_outbox.png) | **Users and teams**<br>![Users](docs/screenshots/15_users_admin.png) |
+| **Job page and application form**<br>![Job apply](docs/screenshots/17_job_apply.png) | **Candidate status tracker**<br>![Tracker](talent-onboarding-system/docs/screenshots/18_candidate_tracker.png) |
+| **Candidate self-scheduling**<br>![Self scheduling](talent-onboarding-system/docs/screenshots/19_self_scheduling.png) | **New-hire onboarding portal**<br>![New hire portal](talent-onboarding-system/docs/screenshots/21_new_hire_portal.png) |
+| **Mobile: job page**<br><img src="docs/screenshots/22_mobile_job.png" width="260" alt="Mobile job page"> | **Mobile: onboarding portal**<br><img src="talent-onboarding-system/docs/screenshots/23_mobile_onboarding.png" width="260" alt="Mobile onboarding"> |
 
 </details>
 
