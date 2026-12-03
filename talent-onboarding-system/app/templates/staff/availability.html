@@ -1,0 +1,61 @@
+{% extends "staff/layout.html" %}
+{% block title %}Availability{% endblock %}
+{% block heading %}Interview availability{% endblock %}
+{% block actions %}
+  {% if people %}
+  <form method="get" class="filters">
+    <select name="interviewer_id" onchange="this.form.submit()">
+      {% for p in people %}<option value="{{ p.id }}" {{ 'selected' if p.id == target.id }}>{{ p.full_name }} ({{ p.role.value }})</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid g-main">
+  <div class="card">
+    <div class="card-h"><h2>{{ 'Your' if target.id == user.id else target.full_name ~ '’s' }} upcoming slots</h2>
+      <span class="small muted">{{ total }} slots · {{ booked }} booked</span></div>
+    <div class="card-b">
+      {% for day, slots in by_day.items() %}
+      <div class="slot-day">
+        <h4>{{ day|date('%A, %d %b') }}</h4>
+        {% for s in slots %}
+        <span class="slot-chip {{ 'booked' if s.is_booked }}" title="{{ 'Booked' if s.is_booked else 'Open' }}">
+          {{ s.start_at|time }}
+          {% if not s.is_booked %}
+          <form method="post" action="/interviews/availability/{{ s.id }}/delete" class="inline-form"><button type="submit" title="Remove slot">&times;</button></form>
+          {% else %}<i data-lucide="lock" style="width:12px;height:12px"></i>{% endif %}
+        </span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty"><i data-lucide="calendar-clock"></i><div>No availability yet — generate some slots.</div></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Add availability</h2></div>
+    <div class="card-b">
+      <form method="post" action="/interviews/availability/generate">
+        <input type="hidden" name="interviewer_id" value="{{ target.id }}">
+        <div class="form-grid">
+          <div class="field"><label>From</label><input type="date" name="start_date" value="{{ default_start.isoformat() }}" required></div>
+          <div class="field"><label>To</label><input type="date" name="end_date" value="{{ default_end.isoformat() }}" required></div>
+          <div class="field"><label>Day starts</label><input type="time" name="day_start" value="10:00" required></div>
+          <div class="field"><label>Day ends</label><input type="time" name="day_end" value="17:00" required></div>
+          <div class="field full"><label>Slot length</label>
+            <select name="duration"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option></select></div>
+          <div class="field full"><label>Days</label>
+            <div class="row wrap">
+              {% for i, d in [(0,'Mon'),(1,'Tue'),(2,'Wed'),(3,'Thu'),(4,'Fri'),(5,'Sat'),(6,'Sun')] %}
+              <label class="checkbox tag" style="padding:6px 10px"><input type="checkbox" name="weekdays" value="{{ i }}" {{ 'checked' if i < 5 }}>{{ d }}</label>
+              {% endfor %}
+            </div></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Generate slots</button>
+        <p class="small muted mt-s">Existing overlapping slots are skipped. Booked slots are locked and can only be freed by cancelling the interview.</p>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "staff/layout.html" %}
+{% block title %}Candidates{% endblock %}
+{% block heading %}Candidates{% endblock %}
+{% block actions %}<span class="muted small">{{ total }} application{{ '' if total == 1 else 's' }}</span>{% endblock %}
+{% block content %}
+<div class="segmented mb">
+  <a href="?job_id={{ job_id }}&q={{ q }}" class="{{ 'on' if not stage }}">All<span class="n">{{ stage_counts.values()|sum }}</span></a>
+  {% for s in stages %}
+  <a href="?stage={{ s.value }}&job_id={{ job_id }}&q={{ q }}" class="{{ 'on' if stage == s.value }}">{{ s|stage_label }}<span class="n">{{ stage_counts.get(s.value, 0) }}</span></a>
+  {% endfor %}
+</div>
+<div class="card">
+  <div class="card-h">
+    <form class="filters" method="get">
+      <input type="hidden" name="stage" value="{{ stage }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search name, email or role…">
+      <select name="job_id" onchange="this.form.submit()">
+        <option value="">All jobs</option>
+        {% for j in jobs %}<option value="{{ j.id }}" {{ 'selected' if job_id == j.id|string }}>{{ j.title }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit"><i data-lucide="search"></i>Filter</button>
+    </form>
+  </div>
+  {% if apps %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Candidate</th><th>Applied for</th><th>Stage</th><th>Rating</th><th>Experience</th><th>Applied</th></tr></thead>
+    <tbody>
+    {% for a in apps %}
+    <tr>
+      <td><div class="cell-person"><span class="avatar">{{ a.candidate.full_name|initials }}</span>
+        <div><b><a href="/applications/{{ a.id }}">{{ a.candidate.full_name }}</a></b><span>{{ a.candidate.email }}</span></div></div></td>
+      <td><a href="/jobs/{{ a.job_id }}" style="color:inherit">{{ a.job.title }}</a><div class="small muted">{{ a.source }}</div></td>
+      <td>{{ stage_badge(a.stage)|safe }}</td>
+      <td><span class="stars">{% for i in range(5) %}<span class="{{ '' if a.rating and i < a.rating else 'off' }}">★</span>{% endfor %}</span></td>
+      <td>{{ (a.candidate.years_experience|string + ' yrs') if a.candidate.years_experience is not none else '—' }}</td>
+      <td class="small muted nowrap">{{ a.created_at|date }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if pages > 1 %}
+  <div class="card-f row between">
+    <span class="small muted">Page {{ page }} of {{ pages }}</span>
+    <div class="actions">
+      {% if page > 1 %}<a class="btn btn-sm" href="?stage={{ stage }}&job_id={{ job_id }}&q={{ q }}&page={{ page - 1 }}">← Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn btn-sm" href="?stage={{ stage }}&job_id={{ job_id }}&q={{ q }}&page={{ page + 1 }}">Next →</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty"><i data-lucide="user-search"></i><div>No candidates match these filters.</div></div>
+  {% endif %}
+</div>
+{% endblock %}

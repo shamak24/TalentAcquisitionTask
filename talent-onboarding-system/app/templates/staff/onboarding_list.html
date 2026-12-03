@@ -1,0 +1,36 @@
+{% extends "staff/layout.html" %}
+{% block title %}Onboarding{% endblock %}
+{% block heading %}Onboarding{% endblock %}
+{% block content %}
+<div class="segmented mb">
+  <a href="/onboarding" class="{{ 'on' if not status }}">All</a>
+  <a href="/onboarding?status=in_progress" class="{{ 'on' if status == 'in_progress' }}">In progress</a>
+  <a href="/onboarding?status=completed" class="{{ 'on' if status == 'completed' }}">Completed</a>
+</div>
+<div class="card">
+  {% if items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>New hire</th><th>Role</th><th>Start date</th><th style="width:220px">Progress</th><th>Needs review</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for ob in items %}
+    {% set cand = ob.application.candidate %}
+    <tr>
+      <td><div class="cell-person"><span class="avatar">{{ cand.full_name|initials }}</span>
+        <div><b>{{ cand.full_name }}</b><span class="mono">{{ ob.employee_id }}</span></div></div></td>
+      <td>{{ ob.application.job.title }}</td>
+      <td class="nowrap">{{ ob.start_date|date }}
+        {% set d = (ob.start_date - today()).days %}
+        <div class="small {{ 'muted' if d > 7 else '' }}" style="{{ 'color:var(--amber)' if 0 <= d <= 7 }}">{{ ('in %d days'|format(d)) if d > 0 else ('today' if d == 0 else 'started') }}</div></td>
+      <td><div class="row"><div class="progress" style="flex:1"><span style="width:{{ ob.progress }}%"></span></div><b class="small">{{ ob.progress }}%</b></div></td>
+      <td>{% if review_counts.get(ob.id) %}<span class="badge badge-blue">{{ review_counts[ob.id] }} to review</span>{% else %}<span class="faint">—</span>{% endif %}</td>
+      <td>{{ status_badge(ob.status)|safe }}</td>
+      <td style="text-align:right"><a class="btn btn-sm" href="/onboarding/{{ ob.id }}">Open</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty"><i data-lucide="clipboard-list"></i><div>No onboarding yet. It starts automatically when a candidate accepts an offer.</div></div>
+  {% endif %}
+</div>
+{% endblock %}

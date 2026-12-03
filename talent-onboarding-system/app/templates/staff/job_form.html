@@ -1,0 +1,51 @@
+{% extends "staff/layout.html" %}
+{% set f = form or {} %}
+{% macro v(name, default='') -%}{{ (f.get(name) if f.get(name) is not none else ((job[name] if job and job[name] is not none else default)))|val }}{%- endmacro %}
+{% block title %}{{ 'Edit job' if job else 'New job' }}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="/jobs">Jobs</a>{% if job %} / <a href="/jobs/{{ job.id }}">{{ job.title }}</a>{% endif %}</div>{% endblock %}
+{% block heading %}{{ 'Edit job posting' if job else 'Create a job posting' }}{% endblock %}
+{% block content %}
+<form method="post" class="grid g-main">
+  <div class="card">
+    <div class="card-h"><h2>Role details</h2></div>
+    <div class="card-b">
+      {% if error %}<div class="alert alert-error"><i data-lucide="alert-circle"></i>{{ error }}</div>{% endif %}
+      <div class="form-grid">
+        <div class="field full"><label class="req">Job title</label><input type="text" name="title" value="{{ v('title') }}" required placeholder="e.g. Senior Backend Engineer"></div>
+        <div class="field"><label>Department</label>
+          <select name="department_id"><option value="">—</option>
+            {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if v('department_id')|string == d.id|string }}>{{ d.name }}</option>{% endfor %}
+          </select></div>
+        <div class="field"><label class="req">Location</label><input type="text" name="location" value="{{ v('location') }}" required placeholder="Bengaluru (Hybrid)"></div>
+        <div class="field"><label>Employment type</label>
+          <select name="employment_type">{% for t in employment_types %}<option {{ 'selected' if v('employment_type') == t }}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Experience</label><input type="text" name="experience" value="{{ v('experience') }}" placeholder="3–5 years"></div>
+        <div class="field"><label>Salary min (₹ / year)</label><input type="number" step="1000" name="salary_min" value="{{ v('salary_min')|float|int if v('salary_min') else '' }}"></div>
+        <div class="field"><label>Salary max (₹ / year)</label><input type="number" step="1000" name="salary_max" value="{{ v('salary_max')|float|int if v('salary_max') else '' }}"></div>
+        <div class="field full"><label class="req">Description</label><textarea name="description" rows="7" required placeholder="What will this person do? Why join us?">{{ v('description') }}</textarea></div>
+        <div class="field full"><label>Requirements</label><textarea name="requirements" rows="6" placeholder="One requirement per line">{{ v('requirements') }}</textarea>
+          <div class="help">Each line is shown as a bullet point on the careers page.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Publishing</h2></div>
+      <div class="card-b">
+        <div class="field"><label>Status</label>
+          <select name="status">{% for s in statuses %}<option value="{{ s.value }}" {{ 'selected' if v('status', 'draft') == s.value }}>{{ s.value|title }}</option>{% endfor %}</select>
+          <div class="help">Only <b>Open</b> jobs appear on the careers site.</div></div>
+        <div class="field"><label>Openings</label><input type="number" min="1" name="openings" value="{{ v('openings', 1) }}"></div>
+        <div class="field"><label>Hiring manager</label>
+          <select name="hiring_manager_id"><option value="">—</option>
+            {% for m in managers %}<option value="{{ m.id }}" {{ 'selected' if v('hiring_manager_id')|string == m.id|string }}>{{ m.full_name }}</option>{% endfor %}
+          </select><div class="help">Gets an email for every new applicant.</div></div>
+      </div>
+      <div class="card-f row" style="justify-content:flex-end">
+        <a class="btn" href="{{ '/jobs/%d'|format(job.id) if job else '/jobs' }}">Cancel</a>
+        <button class="btn btn-primary" type="submit"><i data-lucide="save"></i>{{ 'Save changes' if job else 'Create job' }}</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

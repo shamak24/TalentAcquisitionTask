@@ -1,0 +1,32 @@
+{% extends "staff/layout.html" %}
+{% block title %}Offers{% endblock %}
+{% block heading %}Offer letters{% endblock %}
+{% block content %}
+<div class="segmented mb">
+  <a href="/offers" class="{{ 'on' if not status }}">All<span class="n">{{ counts.values()|sum }}</span></a>
+  {% for s in statuses %}<a href="/offers?status={{ s.value }}" class="{{ 'on' if status == s.value }}">{{ s.value|title }}<span class="n">{{ counts.get(s.value, 0) }}</span></a>{% endfor %}
+</div>
+<div class="card">
+  {% if offers %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Candidate</th><th>Position</th><th>Annual CTC</th><th>Joining</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for o in offers %}
+    <tr>
+      <td><div class="cell-person"><span class="avatar">{{ o.application.candidate.full_name|initials }}</span>
+        <div><b>{{ o.application.candidate.full_name }}</b><span>{{ o.application.candidate.email }}</span></div></div></td>
+      <td>{{ o.position_title }}</td>
+      <td><b>{{ o.annual_ctc|money(o.currency) }}</b></td>
+      <td class="nowrap">{{ o.joining_date|date }}</td>
+      <td class="nowrap {{ 'muted' if o.status.value != 'sent' }}">{{ o.expiry_date|date }}</td>
+      <td>{{ status_badge(o.status)|safe }}{% if o.status.value == 'sent' %}<div class="small muted mt-s">{{ 'Viewed ' ~ (o.viewed_at|ago) if o.viewed_at else 'Not opened yet' }}</div>{% endif %}</td>
+      <td style="text-align:right"><a class="btn btn-sm" href="/offers/{{ o.id }}">Open</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty"><i data-lucide="file-signature"></i><div>No offers yet. Create one from a candidate's profile.</div></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "public/layout.html" %}
+{% block title %}Careers{% endblock %}
+{% block content %}
+<section class="hero"><div class="inner">
+  <div class="eyebrow">Careers · {{ jobs|length }} open role{{ '' if jobs|length == 1 else 's' }}</div>
+  <h1 class="mt-s">Work on software people rely on every day.</h1>
+  <p>We're a small team that ships carefully and talks to customers often. If that sounds like you, take a look at what's open.</p>
+  <form method="get" class="filters mt" style="max-width:640px">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search roles or locations" style="flex:1;min-width:220px">
+    <select name="department"><option value="">All departments</option>
+      {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if department == d.id|string }}>{{ d.name }}</option>{% endfor %}</select>
+    <button class="btn" type="submit">Search</button>
+  </form>
+</div></section>
+<div class="container">
+  {% for job in jobs %}
+  <a class="job-card" href="/careers/{{ job.id }}">
+    <div>
+      <h3>{{ job.title }}</h3>
+      <div class="meta-row">
+        {% if job.department %}<span>{{ job.department.name }}</span>{% endif %}
+        <span>{{ job.location }}</span>
+        <span>{{ job.employment_type }}</span>
+        {% if job.experience %}<span>{{ job.experience }}</span>{% endif %}
+      </div>
+    </div>
+    <span class="go">View role <i data-lucide="arrow-right"></i></span>
+  </a>
+  {% else %}
+  <div class="empty">No open roles match your search right now.</div>
+  {% endfor %}
+</div>
+{% endblock %}

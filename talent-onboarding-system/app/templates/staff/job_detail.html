@@ -1,0 +1,62 @@
+{% extends "staff/layout.html" %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="/jobs">Jobs</a> / {{ job.department.name if job.department else 'General' }}</div>{% endblock %}
+{% block heading %}{{ job.title }} <span style="vertical-align:middle">{{ status_badge(job.status)|safe }}</span>{% endblock %}
+{% block actions %}
+  {% if job.status.value == 'open' %}<a class="btn" href="/careers/{{ job.id }}" target="_blank"><i data-lucide="external-link"></i>View on careers site</a>{% endif %}
+  {% if can_edit %}
+  <form method="post" action="/jobs/{{ job.id }}/status" class="inline-form">
+    {% if job.status.value == 'open' %}
+      <button class="btn" name="status" value="closed"><i data-lucide="lock"></i>Close job</button>
+    {% else %}
+      <button class="btn btn-success" name="status" value="open">Publish</button>
+    {% endif %}
+  </form>
+  <a class="btn btn-primary" href="/jobs/{{ job.id }}/edit"><i data-lucide="pencil"></i>Edit</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="meta-row mb">
+  <span>{{ job.location }}</span>
+  <span>{{ job.employment_type }}</span>
+  {% if job.experience %}<span>{{ job.experience }}</span>{% endif %}
+  {% if job.salary_min or job.salary_max %}<span>{{ job.salary_min|money }} – {{ job.salary_max|money }}</span>{% endif %}
+  <span>{{ job.openings }} opening{{ '' if job.openings == 1 else 's' }}</span>
+  {% if job.hiring_manager %}<span>Hiring manager: {{ job.hiring_manager.full_name }}</span>{% endif %}
+</div>
+
+<div class="kanban">
+  {% for stage, apps in columns.items() %}
+  <div class="kcol">
+    <div class="kcol-h"><span>{{ stage|stage_label }}</span><span class="tag">{{ apps|length }}</span></div>
+    {% for a in apps %}
+    <a class="kcard" href="/applications/{{ a.id }}">
+      <b>{{ a.candidate.full_name }}</b>
+      <div class="meta">{{ a.candidate.current_company or a.candidate.location or a.candidate.email }}</div>
+      <div class="row between mt-s">
+        <span class="stars">{% for i in range(5) %}<span class="{{ '' if a.rating and i < a.rating else 'off' }}">★</span>{% endfor %}</span>
+        <span class="meta">{{ a.created_at|ago }}</span>
+      </div>
+    </a>
+    {% else %}
+    <div class="small faint" style="padding:6px">No candidates</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid g-2 mt">
+  <div class="card">
+    <div class="card-h"><h2>Job description</h2></div>
+    <div class="card-b prose prewrap" style="font-size:14px">{{ job.description }}</div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Closed applications</h2><span class="tag">{{ closed|length }}</span></div>
+    {% if closed %}
+    <ul class="list">{% for a in closed %}
+      <li class="row between"><a href="/applications/{{ a.id }}">{{ a.candidate.full_name }}</a>{{ stage_badge(a.stage)|safe }}</li>
+    {% endfor %}</ul>
+    {% else %}<div class="empty">None yet.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

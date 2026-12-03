@@ -1,0 +1,55 @@
+{% extends "public/layout.html" %}
+{% block title %}Application status{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <div class="card">
+    <div class="card-b">
+      <div class="small muted">Application status</div>
+      <h1 class="mt-s">{{ app.job.title }}</h1>
+      <div class="muted">{{ app.candidate.full_name }} · applied {{ app.created_at|date }}</div>
+
+      {% if app.stage.value in ('rejected', 'withdrawn') %}
+        <div class="alert alert-info mt"><i data-lucide="info"></i>
+          {% if app.stage.value == 'rejected' %}Thank you for your interest. We've decided not to move forward with your application for this role. We encourage you to apply for future openings.
+          {% else %}This application has been closed.{% endif %}</div>
+      {% else %}
+      <div class="stepper mt" style="margin-top:28px">
+        {% for s in steps %}
+        <div class="step {{ 'done' if loop.index0 < current or (loop.index0 == current and s == 'hired') else ('current' if loop.index0 == current else '') }}">
+          <div class="dot">{% if loop.index0 < current or (loop.index0 == current and s == 'hired') %}✓{% else %}{{ loop.index }}{% endif %}</div>{{ s|stage_label }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if pending_req and not upcoming %}
+  <div class="alert alert-warn mt"><i data-lucide="calendar-clock"></i>
+    <div>You've been invited to schedule your <b>{{ pending_req.round_name }}</b>. <a href="/schedule/{{ pending_req.token }}"><b>Pick a time →</b></a></div></div>
+  {% endif %}
+  {% if open_offer %}
+  <div class="alert alert-success mt"><i data-lucide="file-text"></i>
+    <div>You have an offer waiting. <a href="/offer/{{ open_offer.token }}"><b>Review your offer →</b></a></div></div>
+  {% endif %}
+  {% if app.onboarding %}
+  <div class="alert alert-success mt"><i data-lucide="clipboard-check"></i>
+    <div>Welcome aboard. <a href="/onboard/{{ app.onboarding.token }}"><b>Continue your onboarding →</b></a></div></div>
+  {% endif %}
+
+  {% if upcoming %}
+  <div class="card mt">
+    <div class="card-h"><h2>Upcoming interviews</h2></div>
+    <ul class="list">
+      {% for iv in upcoming %}
+      <li class="row between wrap"><div><b>{{ iv.round_name }}</b>
+        <div class="small muted">{{ iv.start_at|date('%A, %d %B %Y') }} · {{ iv.start_at|time }} – {{ iv.end_at|time }} · {{ iv.mode.value|title }}</div></div>
+        {% if iv.location and iv.location.startswith('http') %}<a class="btn btn-sm btn-primary" href="{{ iv.location }}" target="_blank"><i data-lucide="video"></i>Join</a>
+        {% else %}<span class="small muted">{{ iv.location }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  <p class="small muted mt" style="text-align:center">Questions? Reply to any email from us at {{ settings.MAIL_FROM }}.</p>
+</div>
+{% endblock %}

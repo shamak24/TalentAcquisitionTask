@@ -1,0 +1,40 @@
+{% extends "staff/layout.html" %}
+{% block title %}Jobs{% endblock %}
+{% block heading %}Job postings{% endblock %}
+{% block actions %}{% if user.role.value in ('admin','recruiter') %}<a class="btn btn-primary" href="/jobs/new"><i data-lucide="plus"></i>New job</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="row between wrap mb">
+  <div class="segmented">
+    <a href="/jobs" class="{{ 'on' if not status }}">All<span class="n">{{ counts.values()|sum }}</span></a>
+    {% for s in ['open','draft','closed'] %}
+    <a href="/jobs?status={{ s }}" class="{{ 'on' if status == s }}">{{ s|title }}<span class="n">{{ counts.get(s, 0) }}</span></a>
+    {% endfor %}
+  </div>
+  <form class="filters" method="get">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <input type="search" name="q" value="{{ q }}" placeholder="Search title or location…">
+  </form>
+</div>
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Position</th><th>Department</th><th>Location</th><th>Applicants</th><th>Status</th><th>Posted</th><th></th></tr></thead>
+    <tbody>
+    {% for job, count in rows %}
+      <tr>
+        <td><a href="/jobs/{{ job.id }}"><b>{{ job.title }}</b></a><div class="small muted">{{ job.employment_type }}{% if job.experience %} · {{ job.experience }}{% endif %}</div></td>
+        <td>{{ job.department.name if job.department else '—' }}</td>
+        <td>{{ job.location }}</td>
+        <td><span class="tag"><i data-lucide="users"></i>{{ count }}</span></td>
+        <td>{{ status_badge(job.status)|safe }}</td>
+        <td class="small muted nowrap">{{ job.created_at|date }}</td>
+        <td style="text-align:right"><a class="btn btn-sm" href="/jobs/{{ job.id }}">Pipeline</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty"><i data-lucide="briefcase"></i><div>No jobs found.</div></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "staff/layout.html" %}
+{% block title %}{{ cand.full_name }}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="/applications">Candidates</a> / <a href="/jobs/{{ job.id }}">{{ job.title }}</a></div>{% endblock %}
+{% block heading %}<span class="row"><span class="avatar lg">{{ cand.full_name|initials }}</span>
+  <span>{{ cand.full_name }}<div class="small muted" style="font-weight:500;margin-top:4px">{{ job.title }} · applied {{ app.created_at|date }} · {{ stage_badge(app.stage)|safe }}</div></span></span>{% endblock %}
+{% block actions %}
+  {% if app.resume_path %}<a class="btn" href="/applications/{{ app.id }}/resume" target="_blank"><i data-lucide="file-text"></i>Resume</a>{% endif %}
+  {% if can_edit and app.stage.value in ('interview', 'offer', 'screening') %}
+  <a class="btn btn-primary" href="/applications/{{ app.id }}/offer/new"><i data-lucide="file-signature"></i>Create offer</a>
+  {% endif %}
+  {% if app.onboarding %}<a class="btn btn-success" href="/onboarding/{{ app.onboarding.id }}"><i data-lucide="clipboard-check"></i>Onboarding</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid g-main">
+  <div class="stack">
+    <!-- Overview -->
+    <div class="card">
+      <div class="card-h"><h2>Profile</h2>{% if other_apps %}<span class="small muted">Also applied: {% for o in other_apps %}<a href="/applications/{{ o.id }}">{{ o.job.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</div>
+      <div class="card-b">
+        <dl class="dl">
+          <dt>Email</dt><dd><a href="mailto:{{ cand.email }}">{{ cand.email }}</a></dd>
+          <dt>Phone</dt><dd>{{ cand.phone or '—' }}</dd>
+          <dt>Location</dt><dd>{{ cand.location or '—' }}</dd>
+          <dt>Current company</dt><dd>{{ cand.current_company or '—' }}</dd>
+          <dt>Experience</dt><dd>{{ (cand.years_experience|string + ' years') if cand.years_experience is not none else '—' }}</dd>
+          <dt>Expected CTC</dt><dd>{{ app.expected_ctc or '—' }}</dd>
+          <dt>Notice period</dt><dd>{{ app.notice_period or '—' }}</dd>
+          <dt>LinkedIn</dt><dd>{% if cand.linkedin_url %}<a href="{{ cand.linkedin_url }}" target="_blank" rel="noopener">{{ cand.linkedin_url }}</a>{% else %}—{% endif %}</dd>
+          <dt>Source</dt><dd>{{ app.source }}</dd>
+        </dl>
+        {% if app.cover_letter %}<hr><div class="label">Cover letter</div><p class="prewrap" style="color:var(--ink-2)">{{ app.cover_letter }}</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- Interviews -->
+    <div class="card" id="interviews">
+      <div class="card-h"><h2>Interviews</h2><span class="tag">{{ app.interviews|length }}</span></div>
+      {% if app.interviews %}
+      <div class="table-wrap"><table class="table"><tbody>
+        {% for iv in app.interviews %}
+        <tr>
+          <td class="nowrap"><b>{{ iv.start_at|date('%a, %d %b %Y') }}</b><div class="small muted">{{ iv.start_at|time }} – {{ iv.end_at|time }}</div></td>
+          <td><b>{{ iv.round_name }}</b><div class="small muted">{{ iv.interviewer.full_name }} · {{ iv.mode.value|title }}{% if iv.scheduled_by == 'candidate' %} · self-booked{% elif iv.scheduled_by == 'auto' %} · auto-scheduled{% endif %}</div></td>
+          <td>{{ status_badge(iv.status)|safe }}
+            {% if iv.recommendation %}<div class="small mt-s">{{ {'strong_yes':'Strong hire','yes':'Hire','no':'No hire','strong_no':'Strong no hire'}[iv.recommendation] }}</div>{% endif %}</td>
+          <td style="text-align:right" class="nowrap">
+            <a class="btn btn-sm" href="/interviews/{{ iv.id }}">Details</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody></table></div>
+      {% endif %}
+
+      {% if can_edit and app.stage.value not in ('hired','rejected','withdrawn') %}
+      <div class="card-b" style="{{ 'border-top:1px solid var(--line)' if app.interviews }}">
+        <details class="disclose" {{ 'open' if not app.interviews }}>
+          <summary><i data-lucide="calendar-plus"></i>Schedule an interview</summary>
+          <div class="inner">
+            <form method="post" action="/applications/{{ app.id }}/schedule">
+              <div class="label">How should we schedule it?</div>
+              <div class="grid g-3 mb">
+                <label class="checkbox card" style="padding:12px"><input type="radio" name="method" value="auto" checked>
+                  <span><b>Auto-schedule</b><br><span class="small muted">Book the earliest free slot among selected interviewers.</span></span></label>
+                <label class="checkbox card" style="padding:12px"><input type="radio" name="method" value="link">
+                  <span><b>Candidate picks</b><br><span class="small muted">Email a self-scheduling link with open slots.</span></span></label>
+                <label class="checkbox card" style="padding:12px"><input type="radio" name="method" value="manual">
+                  <span><b>Pick a slot</b><br><span class="small muted">Choose a specific interviewer slot.</span></span></label>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label>Round</label>
+                  <input type="text" name="round_name" value="{{ 'Technical Round ' ~ (app.interviews|length + 1) if app.interviews else 'Technical Round' }}" list="rounds">
+                  <datalist id="rounds"><option>HR Screening</option><option>Technical Round</option><option>System Design</option><option>Hiring Manager Round</option><option>Culture Fit</option></datalist></div>
+                <div class="field"><label>Mode</label>
+                  <select name="mode">{% for m in modes %}<option value="{{ m.value }}">{{ m.value|title }}</option>{% endfor %}</select></div>
+                <div class="field full" data-show-when="method=auto|link"><label>Interviewer pool</label>
+                  <div class="row wrap">
+                    {% for p in interviewers %}
+                    <label class="checkbox tag" style="padding:6px 10px"><input type="checkbox" name="interviewer_ids" value="{{ p.id }}" {{ 'checked' if p.role.value == 'interviewer' }}>{{ p.full_name }}</label>
+                    {% endfor %}
+                  </div></div>
+                <div class="field full" data-show-when="method=manual"><label>Slot</label>
+                  <select name="slot_id"><option value="">Select an open slot…</option>
+                    {% for s in slots %}<option value="{{ s.id }}">{{ s.start_at|date('%a %d %b') }}, {{ s.start_at|time }} — {{ s.interviewer.full_name }}</option>{% endfor %}
+                  </select>
+                  {% if not slots %}<div class="help">No open slots. Ask interviewers to <a href="/interviews/availability">add availability</a>.</div>{% endif %}</div>
+                <div class="field full" data-show-when="method=auto|manual"><label>Meeting link / address <span class="muted">(optional)</span></label>
+                  <input type="text" name="location" placeholder="Auto-generated video link if left blank"></div>
+              </div>
+              <button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Schedule &amp; send invites</button>
+            </form>
+          </div>
+        </details>
+      </div>
+      {% elif not app.interviews %}
+      <div class="empty">No interviews.</div>
+      {% endif %}
+    </div>
+
+    <!-- Offers -->
+    {% if app.offers %}
+    <div class="card">
+      <div class="card-h"><h2>Offers</h2></div>
+      <ul class="list">
+        {% for o in app.offers %}
+        <li class="row between"><div><b>{{ o.position_title }}</b> · {{ o.annual_ctc|money(o.currency) }}
+          <div class="small muted">Joining {{ o.joining_date|date }} · created {{ o.created_at|date }}</div></div>
+          <div class="row">{{ status_badge(o.status)|safe }}<a class="btn btn-sm" href="/offers/{{ o.id }}">Open</a></div></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <!-- Notes -->
+    <div class="card" id="notes">
+      <div class="card-h"><h2>Notes</h2></div>
+      <div class="card-b">
+        <form method="post" action="/applications/{{ app.id }}/notes" class="mb">
+          <textarea name="body" rows="3" placeholder="Share feedback with the hiring team…" required></textarea>
+          <div class="row mt-s" style="justify-content:flex-end"><button class="btn btn-primary btn-sm" type="submit">Add note</button></div>
+        </form>
+        {% for n in app.notes %}
+        <div class="row" style="align-items:flex-start;margin-bottom:14px">
+          <span class="avatar sm">{{ n.author.initials if n.author else '?' }}</span>
+          <div><b>{{ n.author.full_name if n.author else 'System' }}</b> <span class="small faint">{{ n.created_at|ago }}</span>
+            <div class="prewrap">{{ n.body }}</div></div>
+        </div>
+        {% else %}<div class="small muted">No notes yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="stack">
+    {% if can_edit and next_stages %}
+    <div class="card">
+      <div class="card-h"><h2>Move stage</h2>{{ stage_badge(app.stage)|safe }}</div>
+      <div class="card-b">
+        <form method="post" action="/applications/{{ app.id }}/stage">
+          <div class="field"><select name="to_stage" required>
+            {% for s in next_stages if s.value not in ('offer', 'hired') %}<option value="{{ s.value }}">{{ s|stage_label }}</option>{% endfor %}
+          </select></div>
+          <div class="field"><input type="text" name="note" placeholder="Reason / note (optional)"></div>
+          <label class="checkbox mb small"><input type="checkbox" name="notify" value="1" checked>Email the candidate (screening / rejection)</label>
+          <button class="btn btn-primary btn-block" type="submit">Update stage</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if can_edit %}
+    <div class="card">
+      <div class="card-h"><h2>Rating</h2></div>
+      <div class="card-b">
+        <form method="post" action="/applications/{{ app.id }}/rating" class="row">
+          {% for i in range(1, 6) %}
+          <button class="btn btn-sm {{ 'on' if app.rating and i <= app.rating }}" name="rating" value="{{ i }}" type="submit">{{ i }}★</button>
+          {% endfor %}
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-h"><h2>Candidate portal</h2></div>
+      <div class="card-b small">
+        <p class="muted">The candidate tracks progress with this private link:</p>
+        <input type="text" readonly value="{{ settings.BASE_URL }}/track/{{ app.token }}" onclick="this.select()" class="mono">
+        <a class="btn btn-sm mt-s" href="/track/{{ app.token }}" target="_blank"><i data-lucide="external-link"></i>Open as candidate</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Timeline</h2></div>
+      <div class="card-b">
+        <ul class="timeline">
+          {% for h in app.history %}
+          <li><div>{{ stage_badge(h.to_stage)|safe }}</div>
+            {% if h.note %}<div class="small">{{ h.note }}</div>{% endif %}
+            <div class="when">{{ h.created_at|datetime }}{% if h.changed_by %} · {{ h.changed_by.full_name }}{% endif %}</div></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

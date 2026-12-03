@@ -1,0 +1,16 @@
+{% extends "public/layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <div class="card"><div class="card-b success-hero">
+    <div class="big-ic" style="background:var(--red-bg);color:var(--red)"><i data-lucide="alert-triangle"></i></div>
+    <div class="faint mono">Error {{ code }}</div>
+    <h1 class="mt-s">{{ title }}</h1>
+    {% if message %}<p class="muted mt-s">{{ message }}</p>{% endif %}
+    <div class="actions mt" style="justify-content:center">
+      <a class="btn" href="javascript:history.back()"><i data-lucide="arrow-left"></i>Go back</a>
+      <a class="btn btn-primary" href="/">Home</a>
+    </div>
+  </div></div>
+</div>
+{% endblock %}

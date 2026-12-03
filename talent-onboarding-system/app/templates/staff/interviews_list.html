@@ -1,0 +1,37 @@
+{% extends "staff/layout.html" %}
+{% block title %}Interviews{% endblock %}
+{% block heading %}Interviews{% endblock %}
+{% block actions %}<a class="btn" href="/interviews/availability"><i data-lucide="clock"></i>Manage availability</a>{% endblock %}
+{% block content %}
+<div class="segmented mb">
+  <a href="?tab=upcoming" class="{{ 'on' if tab == 'upcoming' }}">Upcoming</a>
+  <a href="?tab=feedback" class="{{ 'on' if tab == 'feedback' }}">Awaiting feedback</a>
+  <a href="?tab=past" class="{{ 'on' if tab == 'past' }}">Past &amp; cancelled</a>
+</div>
+{% if grouped %}
+  {% for day, items in grouped.items() %}
+  <div class="card mb">
+    <div class="card-h"><h3><i data-lucide="calendar"></i> {{ day|date('%A, %d %B %Y') }}</h3><span class="tag">{{ items|length }}</span></div>
+    <div class="table-wrap"><table class="table"><tbody>
+      {% for iv in items %}
+      <tr>
+        <td class="nowrap" style="width:130px"><b>{{ iv.start_at|time }}</b><div class="small muted">until {{ iv.end_at|time }}</div></td>
+        <td><div class="cell-person"><span class="avatar">{{ iv.application.candidate.full_name|initials }}</span>
+          <div><b>{{ iv.application.candidate.full_name }}</b><span>{{ iv.application.job.title }}</span></div></div></td>
+        <td><span class="tag">{{ iv.round_name }}</span><div class="small muted mt-s">{{ iv.mode.value|title }}</div></td>
+        <td class="small">with <b>{{ iv.interviewer.full_name }}</b></td>
+        <td>{{ status_badge(iv.status)|safe }}</td>
+        <td style="text-align:right" class="nowrap">
+          {% if iv.status.value == 'scheduled' and iv.mode.value == 'video' and iv.location and iv.location.startswith('http') %}
+          <a class="btn btn-sm" href="{{ iv.location }}" target="_blank"><i data-lucide="video"></i>Join</a>{% endif %}
+          <a class="btn btn-sm {{ 'btn-primary' if tab == 'feedback' }}" href="/interviews/{{ iv.id }}">{{ 'Add feedback' if tab == 'feedback' else 'Open' }}</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody></table></div>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="card"><div class="empty"><i data-lucide="calendar-x"></i><div>Nothing here.</div></div></div>
+{% endif %}
+{% endblock %}

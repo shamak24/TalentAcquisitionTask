@@ -1,0 +1,13 @@
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.9
+PyMySQL==1.2.4
+cryptography==50.0.1        # needed by PyMySQL for MySQL 8 caching_sha2_password auth
+Jinja2==3.1.6
+python-multipart==0.0.32
+itsdangerous==2.2.0
+reportlab==5.0.1
+
+# testing
+pytest==9.1.1
+httpx==0.29.0

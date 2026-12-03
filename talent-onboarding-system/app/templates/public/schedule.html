@@ -1,0 +1,47 @@
+{% extends "public/layout.html" %}
+{% block title %}Schedule your interview{% endblock %}
+{% block content %}
+<div class="container narrow">
+  {% if booked %}
+  <div class="card"><div class="card-b success-hero">
+    <div class="big-ic"><i data-lucide="calendar-check"></i></div>
+    <h1>You're booked!</h1>
+    <p class="muted mt-s">{{ booked.round_name }} for <b>{{ app.job.title }}</b></p>
+    <p style="font-size:17px"><b>{{ booked.start_at|date('%A, %d %B %Y') }}</b><br>{{ booked.start_at|time }} – {{ booked.end_at|time }}</p>
+    <p class="muted small">A calendar invite has been emailed to you.{% if booked.location and booked.location.startswith('http') %} Join link: <a href="{{ booked.location }}" target="_blank">{{ booked.location }}</a>{% endif %}</p>
+    <a class="btn mt" href="/track/{{ app.token }}">Track your application</a>
+  </div></div>
+  {% elif req.is_used %}
+  <div class="card"><div class="card-b success-hero"><h1>This link has already been used.</h1>
+    <a class="btn mt" href="/track/{{ app.token }}">Track your application</a></div></div>
+  {% else %}
+  <div class="card">
+    <div class="card-h" style="display:block">
+      <div class="small muted">{{ settings.COMPANY_NAME }}</div>
+      <h1 class="mt-s">Schedule your {{ req.round_name }}</h1>
+      <div class="muted">{{ app.job.title }} · {{ req.mode.value|title }} interview</div>
+    </div>
+    <div class="card-b">
+      {% if days %}
+      <form method="post">
+        <p class="muted">Hi {{ app.candidate.full_name.split()[0] }}, pick a time that works best for you. All times are in IST.</p>
+        {% for day, slots in days.items() %}
+        <div class="slot-day">
+          <h4>{{ day|date('%A, %d %B') }}</h4>
+          <div class="slot-grid">
+            {% for s in slots %}
+            <label class="slot-opt"><input type="radio" name="slot_id" value="{{ s.id }}" required><span>{{ s.start_at|time }}</span></label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        <button class="btn btn-primary btn-lg btn-block mt" type="submit"><i data-lucide="calendar-check"></i>Confirm time</button>
+      </form>
+      {% else %}
+      <div class="empty"><i data-lucide="calendar-x"></i><div>No times are available right now. Our recruiting team has been notified — please check back soon or reply to our email.</div></div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

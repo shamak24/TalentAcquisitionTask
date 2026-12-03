@@ -1,0 +1,41 @@
+{% extends "staff/layout.html" %}
+{% block title %}{{ 'Edit offer' if offer else 'New offer' }}{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="/applications/{{ app.id }}">{{ app.candidate.full_name }}</a> / Offer</div>{% endblock %}
+{% block heading %}{{ 'Edit offer' if offer else 'Create offer' }} for {{ app.candidate.full_name }}{% endblock %}
+{% block content %}
+<form method="post" class="grid g-main">
+  <div class="card">
+    <div class="card-h"><h2>Offer terms</h2></div>
+    <div class="card-b">
+      {% if error %}<div class="alert alert-error"><i data-lucide="alert-circle"></i>{{ error }}</div>{% endif %}
+      <div class="form-grid">
+        <div class="field full"><label class="req">Position title</label><input type="text" name="position_title" value="{{ f.position_title }}" required></div>
+        <div class="field"><label class="req">Annual CTC</label><input type="number" name="annual_ctc" value="{{ f.annual_ctc }}" min="1" step="1000" required></div>
+        <div class="field"><label>Currency</label><select name="currency">{% for c in currencies %}<option {{ 'selected' if f.currency == c }}>{{ c }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Joining bonus <span class="muted">(optional)</span></label><input type="number" name="joining_bonus" value="{{ f.joining_bonus }}" min="0" step="1000"></div>
+        <div class="field"><label>Probation (months)</label><input type="number" name="probation_months" value="{{ f.probation_months }}" min="0" max="12"></div>
+        <div class="field"><label class="req">Offer expires on</label><input type="date" name="expiry_date" value="{{ f.expiry_date }}" required></div>
+        <div class="field"><label class="req">Joining date</label><input type="date" name="joining_date" value="{{ f.joining_date }}" required></div>
+        <div class="field"><label class="req">Work location</label><input type="text" name="work_location" value="{{ f.work_location }}" required></div>
+        <div class="field"><label>Reporting manager</label><input type="text" name="reporting_manager" value="{{ f.reporting_manager }}"></div>
+        <div class="field full"><label>Additional terms</label><textarea name="additional_terms" rows="4" placeholder="One clause per line — appended to the standard terms.">{{ f.additional_terms }}</textarea></div>
+      </div>
+    </div>
+    <div class="card-f row" style="justify-content:flex-end">
+      <a class="btn" href="{{ '/offers/%d'|format(offer.id) if offer else '/applications/%d'|format(app.id) }}">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i data-lucide="save"></i>{{ 'Save changes' if offer else 'Save draft' }}</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>How it works</h2></div>
+    <div class="card-b small">
+      <ul class="timeline">
+        <li><b>Save draft</b><div class="muted">Preview the generated PDF letter.</div></li>
+        <li><b>Send</b><div class="muted">Candidate gets an email with the PDF and a secure link.</div></li>
+        <li><b>E-sign</b><div class="muted">Candidate accepts online by typing their full name (timestamp &amp; IP recorded).</div></li>
+        <li><b>Onboarding starts</b><div class="muted">Status moves to Hired and the paperless onboarding checklist is created automatically.</div></li>
+      </ul>
+    </div>
+  </div>
+</form>
+{% endblock %}

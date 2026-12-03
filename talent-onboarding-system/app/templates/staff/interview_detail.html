@@ -1,0 +1,78 @@
+{% extends "staff/layout.html" %}
+{% block title %}Interview{% endblock %}
+{% block crumbs %}<div class="crumbs"><a href="/interviews">Interviews</a> / <a href="/applications/{{ app.id }}">{{ app.candidate.full_name }}</a></div>{% endblock %}
+{% block heading %}{{ iv.round_name }} — {{ app.candidate.full_name }}{% endblock %}
+{% block actions %}
+  <a class="btn" href="/interviews/{{ iv.id }}/invite.ics"><i data-lucide="calendar-plus"></i>Add to calendar</a>
+  {% if iv.status.value == 'scheduled' and iv.location and iv.location.startswith('http') %}
+  <a class="btn btn-primary" href="{{ iv.location }}" target="_blank"><i data-lucide="video"></i>Join meeting</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid g-main">
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Details</h2>{{ status_badge(iv.status)|safe }}</div>
+      <div class="card-b">
+        <dl class="dl">
+          <dt>Candidate</dt><dd><a href="/applications/{{ app.id }}">{{ app.candidate.full_name }}</a> · {{ app.candidate.email }}</dd>
+          <dt>Position</dt><dd>{{ app.job.title }}</dd>
+          <dt>When</dt><dd>{{ iv.start_at|date('%A, %d %B %Y') }}, {{ iv.start_at|time }} – {{ iv.end_at|time }}</dd>
+          <dt>Interviewer</dt><dd>{{ iv.interviewer.full_name }}</dd>
+          <dt>Mode</dt><dd>{{ iv.mode.value|title }}</dd>
+          <dt>Location / link</dt><dd>{% if iv.location and iv.location.startswith('http') %}<a href="{{ iv.location }}" target="_blank">{{ iv.location }}</a>{% else %}{{ iv.location or '—' }}{% endif %}</dd>
+          <dt>Scheduled by</dt><dd>{{ {'auto':'Auto-scheduler','candidate':'Candidate (self-booked)','recruiter':'Recruiter'}[iv.scheduled_by] }}</dd>
+          <dt>Reminder</dt><dd>{{ 'Sent' if iv.reminder_sent else 'Will be sent 24h before' }}</dd>
+        </dl>
+        {% if app.resume_path %}<a class="btn btn-sm mt" href="/applications/{{ app.id }}/resume" target="_blank"><i data-lucide="file-text"></i>View resume</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Scorecard</h2></div>
+      <div class="card-b">
+        {% if iv.status.value == 'cancelled' %}
+          <div class="muted">This interview was cancelled.</div>
+        {% else %}
+        <form method="post" action="/interviews/{{ iv.id }}/feedback">
+          <div class="field"><label class="req">Overall rating</label>
+            <div class="row">{% for i in range(1, 6) %}
+              <label class="slot-opt"><input type="radio" name="rating" value="{{ i }}" {{ 'checked' if iv.feedback_rating == i }} required><span style="min-width:52px">{{ i }} ★</span></label>
+            {% endfor %}</div></div>
+          <div class="field"><label class="req">Recommendation</label>
+            <div class="row wrap">{% for key, label in recommendations %}
+              <label class="slot-opt"><input type="radio" name="recommendation" value="{{ key }}" {{ 'checked' if iv.recommendation == key }} required><span style="padding:8px 14px">{{ label }}</span></label>
+            {% endfor %}</div></div>
+          <div class="field"><label class="req">Feedback</label>
+            <textarea name="feedback_text" rows="6" required placeholder="Strengths, concerns, evidence from the interview…">{{ iv.feedback_text or '' }}</textarea></div>
+          <div class="field"><label>Outcome</label>
+            <select name="status">{% for s in statuses %}<option value="{{ s.value }}" {{ 'selected' if iv.status == s }}>{{ s.value.replace('_',' ')|title }}</option>{% endfor %}</select></div>
+          <button class="btn btn-primary" type="submit"><i data-lucide="check"></i>{{ 'Update feedback' if iv.feedback_text else 'Submit feedback' }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="stack">
+    {% if iv.status.value == 'scheduled' and user.role.value in ('admin','recruiter') %}
+    <div class="card">
+      <div class="card-h"><h2>Cancel interview</h2></div>
+      <div class="card-b">
+        <form method="post" action="/interviews/{{ iv.id }}/cancel" data-confirm="Cancel this interview and notify the candidate?">
+          <div class="field"><input type="text" name="reason" placeholder="Reason (shared with candidate)"></div>
+          <button class="btn btn-danger btn-block" type="submit"><i data-lucide="x-circle"></i>Cancel &amp; free slot</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-h"><h2>Other rounds</h2></div>
+      <ul class="list">
+        {% for o in app.interviews if o.id != iv.id %}
+        <li><a href="/interviews/{{ o.id }}"><b>{{ o.round_name }}</b></a> {{ status_badge(o.status)|safe }}
+          <div class="small muted">{{ o.start_at|date }} · {{ o.interviewer.full_name }}{% if o.feedback_rating %} · {{ o.feedback_rating }}★{% endif %}</div></li>
+        {% else %}<li class="muted small">No other rounds.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ settings.APP_NAME }}{% endblock %} · {{ settings.APP_NAME }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f4e79'/><text x='16' y='22' font-size='17' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>T</text></svg>">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% set flashes = pop_flashes(request) %}
+  {% if flashes %}
+  <div class="flashes">
+    {% for f in flashes %}
+    <div class="flash flash-{{ f.cat }}">
+      <i data-lucide="{{ 'check-circle-2' if f.cat == 'success' else ('alert-circle' if f.cat == 'error' else 'info') }}"></i>
+      <span>{{ f.msg }}</span><button type="button" aria-label="Dismiss">&times;</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block body %}{% endblock %}
+  <script src="{{ url_for('static', path='vendor/lucide.min.js') }}"></script>
+  <script src="{{ url_for('static', path='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

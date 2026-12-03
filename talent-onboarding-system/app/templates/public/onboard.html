@@ -1,0 +1,92 @@
+{% extends "public/layout.html" %}
+{% block title %}Onboarding{% endblock %}
+{% block content %}
+<section class="hero"><div class="inner" style="padding:40px 20px 32px;max-width:900px">
+  <div class="row between wrap">
+    <div>
+      <div class="eyebrow">{{ "Offer accepted · " if welcome }}Onboarding</div>
+      <h1 class="mt-s">Welcome to the team, {{ cand.full_name.split()[0] }}.</h1>
+      <p>{{ job.title }} · starts <b>{{ ob.start_date|date('%A, %d %B %Y') }}</b>
+        {% if days_to_go > 0 %}({{ days_to_go }} day{{ '' if days_to_go == 1 else 's' }} to go){% endif %} · Employee ID <span class="mono">{{ ob.employee_id }}</span></p>
+    </div>
+    <div class="ring" style="--p: {{ ob.progress }}" data-label="{{ ob.progress }}%"></div>
+  </div>
+</div></section>
+<div class="container" style="max-width:900px">
+  {% if ob.status.value == 'completed' %}
+  <div class="alert alert-success"><i data-lucide="check"></i>All done. Everything is verified — see you on Day 1.</div>
+  {% else %}
+  <div class="alert alert-info"><i data-lucide="info"></i>
+    <div>You've completed <b>{{ my_done }} of {{ my_total }}</b> items. Complete each item below — no printing or scanning paperwork needed. HR will verify your submissions.</div></div>
+  {% endif %}
+
+  {% for category, tasks in groups.items() %}
+  <div class="card mt">
+    <div class="card-h"><h2>{{ category }}</h2></div>
+    <ul class="list">
+      {% for t in tasks %}
+      <li id="task-{{ t.id }}">
+        <div class="row between wrap">
+          <div class="row" style="align-items:flex-start">
+            {% if t.status.value == 'approved' %}<i data-lucide="check-circle-2" style="color:var(--green);margin-top:3px"></i>
+            {% elif t.status.value == 'submitted' %}<i data-lucide="clock" style="color:var(--blue);margin-top:3px"></i>
+            {% elif t.status.value == 'rejected' %}<i data-lucide="alert-circle" style="color:var(--red);margin-top:3px"></i>
+            {% else %}<i data-lucide="circle" style="color:var(--faint);margin-top:3px"></i>{% endif %}
+            <div><b>{{ t.title }}</b>
+              <div class="small muted">{{ t.description }}{% if t.due_date and t.status.value in ('pending','rejected') %} · due {{ t.due_date|date }}{% endif %}</div>
+              {% if t.status.value == 'rejected' %}<div class="small" style="color:var(--red)">Needs attention: {{ t.reviewer_comment }}</div>{% endif %}
+            </div>
+          </div>
+          <div>
+            {% if t.task_type.value == 'hr' %}
+              {% if t.status.value == 'approved' %}<span class="badge badge-green">Done by HR</span>{% else %}<span class="badge badge-gray">HR is on it</span>{% endif %}
+            {% elif t.status.value == 'approved' %}<span class="badge badge-green">Verified</span>
+            {% elif t.status.value == 'submitted' %}<span class="badge badge-blue">Under review</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if t.task_type.value != 'hr' and t.status.value in ('pending', 'rejected', 'submitted') %}
+        <details class="disclose mt-s" {{ 'open' if t.status.value == 'rejected' }}>
+          <summary>{% if t.status.value == 'submitted' %}<i data-lucide="pencil"></i>Edit submission{% else %}<i data-lucide="arrow-right-circle"></i>Complete this item{% endif %}</summary>
+          <div class="inner">
+            <form method="post" action="/onboard/{{ ob.token }}/tasks/{{ t.id }}" enctype="multipart/form-data">
+              {% if t.task_type.value == 'form' %}
+                <div class="form-grid">
+                {% for name, label, type, required in forms[t.form_key].fields %}
+                  {% set val = (t.form_data or {}).get(name, '') %}
+                  <div class="field {{ 'full' if type == 'textarea' }}"><label class="{{ 'req' if required }}">{{ label }}</label>
+                    {% if type == 'textarea' %}<textarea name="{{ name }}" rows="2" {{ 'required' if required }}>{{ val }}</textarea>
+                    {% elif type.startswith('select:') %}<select name="{{ name }}" {{ 'required' if required }}><option value="">Select…</option>
+                      {% for o in type[7:].split(',') %}<option {{ 'selected' if val == o }}>{{ o }}</option>{% endfor %}</select>
+                    {% else %}<input type="{{ type }}" name="{{ name }}" value="{{ val }}" {{ 'required' if required }}>{% endif %}
+                  </div>
+                {% endfor %}
+                </div>
+                <button class="btn btn-primary" type="submit">Save &amp; submit</button>
+              {% elif t.task_type.value == 'document' %}
+                {% if t.document_name %}<p class="small muted">Current file: {{ t.document_name }}</p>{% endif %}
+                <div class="field"><input type="file" name="document" accept=".pdf,.png,.jpg,.jpeg" required>
+                  <div class="help">PDF, PNG or JPG · max {{ settings.MAX_UPLOAD_MB }} MB</div></div>
+                <button class="btn btn-primary" type="submit"><i data-lucide="upload"></i>Upload</button>
+              {% elif t.task_type.value == 'acknowledge' %}
+                <div class="card small" style="padding:14px;background:#fafbfc;max-height:180px;overflow:auto">{{ policies.get(t.title, 'Please read the policy document shared by HR.') }}</div>
+                <label class="checkbox mt mb"><input type="checkbox" name="agree" value="1" required>I have read and agree to the {{ t.title }}.</label>
+                <button class="btn btn-primary" type="submit">Acknowledge</button>
+              {% endif %}
+            </form>
+          </div>
+        </details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+
+  <div class="card mt"><div class="card-b row" style="gap:14px">
+    <i data-lucide="calendar" style="width:20px;height:20px;color:var(--accent)"></i>
+    <div><b>Your first day</b><div class="small muted">Report at {{ settings.COMPANY_ADDRESS }} at 9:30 AM on {{ ob.start_date|date('%A, %d %B') }}. Your onboarding buddy will meet you at reception.</div></div>
+  </div></div>
+</div>
+{% endblock %}

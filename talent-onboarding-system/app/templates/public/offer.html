@@ -1,0 +1,80 @@
+{% extends "public/layout.html" %}
+{% block title %}Your offer{% endblock %}
+{% block content %}
+<div class="container" style="max-width:900px">
+  {% set st = offer.status.value %}
+  {% if st == 'accepted' %}
+  <div class="alert alert-success"><i data-lucide="check-circle-2"></i><div>You accepted this offer on {{ offer.responded_at|datetime }}. {% if app.onboarding %}<a href="/onboard/{{ app.onboarding.token }}"><b>Go to your onboarding portal →</b></a>{% endif %}</div></div>
+  {% elif st == 'declined' %}
+  <div class="alert alert-info"><i data-lucide="info"></i>You declined this offer on {{ offer.responded_at|datetime }}.</div>
+  {% elif st == 'expired' %}
+  <div class="alert alert-warn"><i data-lucide="clock"></i>This offer expired on {{ offer.expiry_date|date }}. Please contact our recruiting team.</div>
+  {% elif st == 'withdrawn' %}
+  <div class="alert alert-warn"><i data-lucide="info"></i>This offer is no longer active.</div>
+  {% endif %}
+
+  <div class="letter">
+    <div class="row between wrap letterhead" style="border-bottom:1px solid var(--line);padding-bottom:18px">
+      <div><div class="row" style="gap:8px"><span class="brand-mark">{{ settings.COMPANY_NAME[:1] }}</span><b style="font-size:16px">{{ settings.COMPANY_NAME }}</b></div>
+        <div class="small muted">{{ settings.COMPANY_ADDRESS }}</div></div>
+      <div class="small muted" style="text-align:right">Ref: OFR-{{ '%05d'|format(offer.id) }}<br>{{ (offer.sent_at or offer.created_at)|date }}</div>
+    </div>
+    <h2 class="mt" style="margin-top:28px">Letter of Offer of Employment</h2>
+    <p class="mt">Dear {{ cand.full_name.split()[0] }},</p>
+    <p>We are delighted to invite you to join <b>{{ settings.COMPANY_NAME }}</b> as <b>{{ offer.position_title }}</b>. Here are the key terms of your offer:</p>
+    <table>
+      <tr><td>Position</td><td><b>{{ offer.position_title }}</b></td></tr>
+      <tr><td>Department</td><td>{{ app.job.department.name if app.job.department else '—' }}</td></tr>
+      <tr><td>Work location</td><td>{{ offer.work_location }}</td></tr>
+      {% if offer.reporting_manager %}<tr><td>Reporting to</td><td>{{ offer.reporting_manager }}</td></tr>{% endif %}
+      <tr><td>Date of joining</td><td>{{ offer.joining_date|date('%A, %d %B %Y') }}</td></tr>
+      <tr><td>Annual CTC</td><td><b>{{ offer.annual_ctc|money(offer.currency) }}</b></td></tr>
+      {% if offer.joining_bonus %}<tr><td>Joining bonus</td><td>{{ offer.joining_bonus|money(offer.currency) }}</td></tr>{% endif %}
+      <tr><td>Probation</td><td>{{ offer.probation_months }} months</td></tr>
+      <tr><td>Respond by</td><td>{{ offer.expiry_date|date }}</td></tr>
+    </table>
+    <p class="small muted">The complete terms and conditions are in the formal offer letter. <a href="/offer/{{ offer.token }}/pdf" target="_blank"><i data-lucide="file-down"></i> Download PDF</a></p>
+    {% if offer.additional_terms %}<p class="small prewrap"><b>Additional terms:</b>
+{{ offer.additional_terms }}</p>{% endif %}
+    <div class="row between wrap mt" style="margin-top:28px;align-items:flex-end">
+      <div><div class="small muted">For {{ settings.COMPANY_NAME }}</div>
+        <div class="signature">{{ offer.created_by.full_name if offer.created_by else 'HR Team' }}</div>
+        <div class="small muted">{{ offer.created_by.designation if offer.created_by and offer.created_by.designation else 'Human Resources' }}</div></div>
+      {% if st == 'accepted' %}
+      <div style="text-align:right"><div class="small muted">Accepted by</div><div class="signature">{{ offer.signature_name }}</div>
+        <div class="small muted">{{ offer.responded_at|datetime }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if st == 'sent' %}
+  <div class="grid g-2 mt">
+    <div class="card">
+      <div class="card-h"><h2>Accept and sign</h2></div>
+      <div class="card-b">
+        <form method="post" action="/offer/{{ offer.token }}/respond">
+          <input type="hidden" name="action" value="accept">
+          <div class="field"><label class="req">Type your full name to sign</label>
+            <input type="text" name="signature_name" placeholder="{{ cand.full_name }}" required autocomplete="off">
+            <div class="help">Must match: <b>{{ cand.full_name }}</b></div></div>
+          <label class="checkbox small mb"><input type="checkbox" name="agree" value="1" required>
+            <span>I have read the offer letter and accept the terms and conditions. I agree that typing my name constitutes my electronic signature.</span></label>
+          <button class="btn btn-success btn-block btn-lg" type="submit"><i data-lucide="check"></i>Accept offer</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Decline</h2></div>
+      <div class="card-b">
+        <form method="post" action="/offer/{{ offer.token }}/respond" data-confirm="Are you sure you want to decline this offer?">
+          <input type="hidden" name="action" value="decline">
+          <div class="field"><label>Would you share why? <span class="muted">(optional)</span></label>
+            <textarea name="reason" rows="4" placeholder="Your feedback helps us improve."></textarea></div>
+          <button class="btn btn-danger btn-block" type="submit">Decline offer</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="pub-nav">
+  <div class="inner">
+    <a class="brand" href="/careers"><span class="brand-mark">T</span>{{ settings.COMPANY_NAME.split(' ')[0] }} Careers</a>
+    <nav class="actions">
+      <a class="btn btn-ghost hide-sm" href="/careers">Open roles</a>
+      <a class="btn btn-sm" href="/login">Employee sign in</a>
+    </nav>
+  </div>
+</header>
+{% block content %}{% endblock %}
+<footer class="pub-foot">© {{ today().year }} {{ settings.COMPANY_NAME }} · {{ settings.COMPANY_ADDRESS }} · Powered by {{ settings.APP_NAME }}</footer>
+{% endblock %}

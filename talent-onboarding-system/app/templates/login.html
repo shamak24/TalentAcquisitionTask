@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <section class="auth-art">
+    <div class="brand"><span class="brand-mark">T</span>{{ settings.APP_NAME }}</div>
+    <div>
+      <h2>Every hire, from the first application to the first day.</h2>
+      <ol>
+        <li><span><b>Track applicants</b> through a shared pipeline</span></li>
+        <li><span><b>Schedule interviews</b> from interviewers' real availability</span></li>
+        <li><span><b>Send offer letters</b> candidates can sign online</span></li>
+        <li><span><b>Onboard new hires</b> without paperwork</span></li>
+      </ol>
+    </div>
+    <small class="muted">{{ settings.COMPANY_NAME }}</small>
+  </section>
+  <section class="auth-form">
+    <div class="box">
+      <div class="auth-mobile-brand"><span class="brand"><span class="brand-mark">T</span>{{ settings.APP_NAME }}</span></div>
+      <h1>Welcome back</h1>
+      <p class="muted mt-s">Sign in with your work email to continue.</p>
+      {% if error %}<div class="alert alert-error mt"><i data-lucide="alert-circle"></i>{{ error }}</div>{% endif %}
+      <form method="post" action="/login" class="mt">
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" name="email" value="{{ email or '' }}" required autofocus autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" name="password" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in</button>
+      </form>
+      <div class="demo-creds">
+        Demo accounts · password <code>Password@123</code>
+        <table>
+          <tr><td>Admin</td><td><code>admin@acme.example</code></td></tr>
+          <tr><td>Recruiter</td><td><code>priya@acme.example</code></td></tr>
+          <tr><td>Interviewer</td><td><code>rahul@acme.example</code></td></tr>
+        </table>
+      </div>
+      <p class="mt small muted">Applying for a job? <a href="/careers">See open roles</a></p>
+    </div>
+  </section>
+</div>
+{% endblock %}

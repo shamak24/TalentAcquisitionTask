@@ -1,0 +1,49 @@
+{% extends "staff/layout.html" %}
+{% block title %}Users{% endblock %}
+{% block heading %}Users &amp; teams{% endblock %}
+{% block content %}
+<div class="grid g-main">
+  <div class="card">
+    <div class="card-h"><h2>Team members</h2><span class="tag">{{ users|length }}</span></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+      <tr>
+        <td><div class="cell-person"><span class="avatar">{{ u.initials }}</span><div><b>{{ u.full_name }}</b><span>{{ u.email }}{% if u.designation %} · {{ u.designation }}{% endif %}</span></div></div></td>
+        <td><span class="tag">{{ u.role.value|title }}</span></td>
+        <td>{% if u.is_active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-gray">Inactive</span>{% endif %}</td>
+        <td style="text-align:right">{% if u.id != user.id %}
+          <form method="post" action="/users/{{ u.id }}/toggle" class="inline-form"><button class="btn btn-sm" type="submit">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></form>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Invite a user</h2></div>
+      <div class="card-b">
+        <form method="post" action="/users">
+          <div class="field"><label class="req">Full name</label><input type="text" name="full_name" required></div>
+          <div class="field"><label class="req">Email</label><input type="email" name="email" required></div>
+          <div class="field"><label>Designation</label><input type="text" name="designation" placeholder="e.g. Engineering Manager"></div>
+          <div class="field"><label class="req">Role</label><select name="role">{% for r in roles %}<option value="{{ r.value }}" {{ 'selected' if r.value == 'interviewer' }}>{{ r.value|title }}</option>{% endfor %}</select></div>
+          <div class="field"><label class="req">Temporary password</label><input type="text" name="password" minlength="8" required></div>
+          <button class="btn btn-primary btn-block" type="submit">Create user</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Departments</h2></div>
+      <div class="card-b">
+        <div class="row wrap mb">{% for d in departments %}<span class="tag">{{ d.name }}</span>{% endfor %}</div>
+        <form method="post" action="/departments" class="row"><input type="text" name="name" placeholder="New department" required><button class="btn" type="submit">Add</button></form>
+      </div>
+    </div>
+    <div class="card"><div class="card-b small muted">
+      <b>Roles:</b> <b>Admin</b> — everything incl. users. <b>Recruiter</b> — jobs, pipeline, scheduling, offers, onboarding. <b>Interviewer</b> — own availability, interviews and scorecards.
+    </div></div>
+  </div>
+</div>
+{% endblock %}

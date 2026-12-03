@@ -1,0 +1,28 @@
+# Optional: run MySQL + the app with one command:  docker compose up --build
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: talentflow
+      MYSQL_USER: talent
+      MYSQL_PASSWORD: talent
+    ports: ["3306:3306"]
+    volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-utalent", "-ptalent"]
+      interval: 5s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: mysql+pymysql://talent:talent@db:3306/talentflow
+      BASE_URL: http://localhost:8000
+      SECRET_KEY: change-me
+    ports: ["8000:8000"]
+    volumes: [uploads:/app/uploads]
+volumes:
+  mysql_data:
+  uploads:

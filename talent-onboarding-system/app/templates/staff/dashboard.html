@@ -1,0 +1,105 @@
+{% extends "staff/layout.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block crumbs %}<div class="crumbs">{{ now().strftime('%A, %d %B %Y') }}</div>{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block actions %}
+  {% if user.role.value in ('admin','recruiter') %}
+  <a class="btn" href="/applications"><i data-lucide="users"></i>Candidates</a>
+  <a class="btn btn-primary" href="/jobs/new"><i data-lucide="plus"></i>New job</a>
+  {% else %}
+  <a class="btn btn-primary" href="/interviews/availability"><i data-lucide="clock"></i>Update availability</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><span class="ic"><i data-lucide="briefcase"></i></span><div class="label">Open positions</div><div class="value">{{ kpis.open_jobs }}</div></div>
+  <div class="kpi"><span class="ic"><i data-lucide="users"></i></span><div class="label">Active candidates</div><div class="value">{{ kpis.active_candidates }}</div></div>
+  <div class="kpi"><span class="ic"><i data-lucide="calendar-check"></i></span><div class="label">Interviews (7 days)</div><div class="value">{{ kpis.interviews_week }}</div></div>
+  <div class="kpi"><span class="ic"><i data-lucide="file-signature"></i></span><div class="label">Offers awaiting reply</div><div class="value">{{ kpis.offers_pending }}</div></div>
+  <div class="kpi"><span class="ic"><i data-lucide="party-popper"></i></span><div class="label">Hires (30 days)</div><div class="value">{{ kpis.hired_30d }}</div>
+    <div class="hint">{% if kpis.acceptance_rate is not none %}{{ kpis.acceptance_rate }}% offer acceptance{% else %}No offer responses yet{% endif %}</div></div>
+  <div class="kpi"><span class="ic"><i data-lucide="clipboard-check"></i></span><div class="label">Onboarding</div><div class="value">{{ kpis.onboarding }}</div>
+    <div class="hint">{{ pending_reviews }} item{{ '' if pending_reviews == 1 else 's' }} awaiting review</div></div>
+</div>
+
+<div class="grid g-main">
+  <div class="stack">
+    <div class="card">
+      <div class="card-h"><h2>Hiring funnel</h2><a class="small" href="/applications">View all →</a></div>
+      <div class="card-b">
+        {% for stage, count in funnel %}
+        <a class="funnel-row" href="/applications?stage={{ stage.value }}">
+          <span class="small" style="font-weight:600">{{ stage|stage_label }}</span>
+          <div class="funnel-bar"><span style="width: {{ (count * 100 / funnel_max)|round(0) }}%"></span></div>
+          <b style="text-align:right">{{ count }}</b>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Upcoming interviews</h2><a class="small" href="/interviews">Calendar →</a></div>
+      {% if upcoming %}
+      <div class="table-wrap"><table class="table"><tbody>
+        {% for iv in upcoming %}
+        <tr>
+          <td class="nowrap"><b>{{ iv.start_at|date('%a, %d %b') }}</b><div class="small muted">{{ iv.start_at|time }} – {{ iv.end_at|time }}</div></td>
+          <td><div class="cell-person"><span class="avatar sm">{{ iv.application.candidate.full_name[:1] }}</span>
+            <div><b><a href="/applications/{{ iv.application_id }}">{{ iv.application.candidate.full_name }}</a></b><span>{{ iv.application.job.title }}</span></div></div></td>
+          <td><span class="tag">{{ iv.round_name }}</span></td>
+          <td class="small muted">with {{ iv.interviewer.full_name }}</td>
+          <td style="text-align:right"><a class="btn btn-sm" href="/interviews/{{ iv.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody></table></div>
+      {% else %}
+      <div class="empty">No upcoming interviews.</div>
+      {% endif %}
+    </div>
+
+    {% if top_jobs %}
+    <div class="card">
+      <div class="card-h"><h2>Open roles</h2><a class="small" href="/jobs">All jobs →</a></div>
+      <ul class="list">
+        {% for job, count in top_jobs %}
+        <li class="row between"><div><a href="/jobs/{{ job.id }}"><b>{{ job.title }}</b></a>
+          <div class="small muted">{{ job.department.name if job.department else '—' }} · {{ job.location }}</div></div>
+          <span class="mono muted">{{ count }} applicant{{ '' if count == 1 else 's' }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    {% if needs_feedback %}
+    <div class="card">
+      <div class="card-h"><h2>Feedback due</h2><span class="tag mono">{{ needs_feedback|length }}</span></div>
+      <ul class="list">
+        {% for iv in needs_feedback %}
+        <li class="row between"><div><b>{{ iv.application.candidate.full_name }}</b>
+          <div class="small muted">{{ iv.round_name }} · {{ iv.start_at|date }}</div></div>
+          <a class="btn btn-sm btn-primary" href="/interviews/{{ iv.id }}">Add feedback</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-h"><h2>Recent activity</h2></div>
+      <div class="card-b">
+        {% if activity %}
+        <ul class="timeline">
+          {% for h in activity %}
+          <li>
+            <div><a href="/applications/{{ h.application_id }}"><b>{{ h.application.candidate.full_name }}</b></a>
+              {% if h.from_stage %}moved to{% else %}entered{% endif %} {{ stage_badge(h.to_stage)|safe }}</div>
+            <div class="when">{{ h.application.job.title }} · {{ h.created_at|ago }}{% if h.changed_by %} · by {{ h.changed_by.full_name }}{% endif %}</div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<div class="empty">No activity yet.</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
